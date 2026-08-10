@@ -14,6 +14,7 @@ class OCREngine(ABC):
         Args:
             file_path (str): Path to the document.
 
+
         Returns:
             str: Extracted text.
         """
