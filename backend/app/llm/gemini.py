@@ -6,6 +6,7 @@ class GeminiClient(BaseLLM):
     Gemini LLM provider.
     """
 
+
     def generate(
         self,
         prompt: str,
