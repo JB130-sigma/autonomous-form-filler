@@ -21,7 +21,7 @@ The project follows a modular **Agentic AI Architecture**, where specialized AI 
 - 🌐 Multilingual Ready
 - ⚡ OpenRouter LLM Integration
 
----
+-
 
 # 🏗 Architecture
 
