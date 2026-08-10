@@ -6,7 +6,6 @@ from PIL import Image
 
 from app.ocr.ocr_engine import OCREngine
 
-
 class EasyOCREngine(OCREngine):
     """
     OCR implementation using EasyOCR.
