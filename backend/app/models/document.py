@@ -8,6 +8,7 @@ from sqlalchemy import Enum
 from app.enums import ProcessingStatus
 from app.enums import DocumentType
 from sqlalchemy import Float
+
 from sqlalchemy import Boolean
 
 class Document(Base):
