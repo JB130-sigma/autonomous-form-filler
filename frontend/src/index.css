@@ -1,0 +1,210 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background-color: #040812;
+  color: #f1f5f9;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'Roboto', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* Futuristic neural grid + animated ambient aurora backdrop */
+.astra-grid-bg {
+  position: relative;
+  background-color: #040812;
+  background-image:
+    radial-gradient(ellipse 75% 50% at 15% -10%, rgba(34, 211, 238, 0.16), transparent 65%),
+    radial-gradient(ellipse 65% 45% at 88% 105%, rgba(99, 102, 241, 0.16), transparent 65%),
+    radial-gradient(ellipse 40% 35% at 50% 50%, rgba(14, 165, 233, 0.06), transparent 70%),
+    linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+  animation: astraGridDrift 24s linear infinite;
+}
+
+@keyframes astraGridDrift {
+  0% { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
+  100% { background-position: 0 0, 0 0, 0 0, 30px 30px, 30px 30px; }
+}
+
+/* Floating ambient orbs */
+.astra-orb {
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(85px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.28;
+  animation: astraFloat 14s ease-in-out infinite alternate;
+}
+
+@keyframes astraFloat {
+  0% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(28px, -18px) scale(1.08); }
+  100% { transform: translate(-18px, 22px) scale(0.95); }
+}
+
+/* Cyber glass panels with subtle depth and hover lift */
+.astra-panel {
+  position: relative;
+  background: rgba(9, 16, 32, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.7),
+    0 12px 30px -12px rgba(2, 6, 23, 0.9),
+    inset 0 1px 0 rgba(125, 211, 252, 0.08);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.astra-panel:hover {
+  border-color: rgba(56, 189, 248, 0.36);
+}
+
+.astra-panel-active {
+  border-color: rgba(34, 211, 238, 0.65);
+  animation: astraGlowPulse 2.2s ease-in-out infinite;
+}
+
+@keyframes astraGlowPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 18px -6px rgba(34, 211, 238, 0.45),
+      inset 0 0 18px -12px rgba(34, 211, 238, 0.25);
+  }
+  50% {
+    box-shadow:
+      0 0 32px -4px rgba(34, 211, 238, 0.75),
+      inset 0 0 24px -10px rgba(34, 211, 238, 0.38);
+  }
+}
+
+@keyframes astraScan {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+.astra-scan-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.95), rgba(129, 140, 248, 0.8), transparent);
+  animation: astraScan 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes astraFadeUp {
+  0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.astra-enter {
+  animation: astraFadeUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes astraShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.astra-btn-cyber {
+  background: linear-gradient(110deg, #06b6d4 0%, #3b82f6 45%, #6366f1 80%, #06b6d4 100%);
+  background-size: 220% 100%;
+  transition: transform 0.18s ease, box-shadow 0.25s ease, filter 0.2s ease;
+}
+
+.astra-btn-cyber:hover:not(:disabled) {
+  animation: astraShimmer 2.2s linear infinite;
+  box-shadow: 0 0 24px -2px rgba(34, 211, 238, 0.72);
+  transform: translateY(-1px);
+}
+
+.astra-btn-cyber:active:not(:disabled) {
+  transform: translateY(0px) scale(0.99);
+}
+
+/* Custom slim glowing scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.38);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.72);
+}
+
+/* Ensure crisp dark inputs across browsers */
+input::placeholder,
+textarea::placeholder {
+  color: rgba(148, 163, 184, 0.75);
+}
+
+/* Active working agent flashing beacon + neon sweep animation */
+@keyframes astraAgentFlash {
+  0%, 100% {
+    border-color: rgba(34, 211, 238, 0.95);
+    box-shadow:
+      0 0 14px -2px rgba(34, 211, 238, 0.85),
+      inset 0 0 10px -4px rgba(34, 211, 238, 0.45);
+    background-color: rgba(6, 182, 212, 0.22);
+  }
+  50% {
+    border-color: rgba(125, 211, 252, 1);
+    box-shadow:
+      0 0 24px 1px rgba(56, 189, 248, 1),
+      0 0 6px 0px rgba(255, 255, 255, 0.35),
+      inset 0 0 14px -2px rgba(56, 189, 248, 0.65);
+    background-color: rgba(14, 165, 233, 0.34);
+  }
+}
+
+@keyframes astraAgentSweep {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(260%) skewX(-18deg); }
+}
+
+.astra-agent-working {
+  position: relative;
+  overflow: hidden;
+  animation: astraAgentFlash 0.9s ease-in-out infinite;
+}
+
+.astra-agent-working::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(165, 243, 252, 0.42),
+    transparent
+  );
+  animation: astraAgentSweep 1.15s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes astraBeaconBlink {
+  0%, 100% { opacity: 1; transform: scale(1.1); }
+  50% { opacity: 0.25; transform: scale(0.8); }
+}
+
+.astra-beacon-flash {
+  animation: astraBeaconBlink 0.6s ease-in-out infinite;
+}

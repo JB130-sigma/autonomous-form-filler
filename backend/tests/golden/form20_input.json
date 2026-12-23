@@ -1,0 +1,46 @@
+{
+  "form_type": "RTO_FORM_20",
+  "_comment": "Deliberately includes complete, partial AND invalid data to test each validation path",
+  "applicant": {
+    "owner_name": "Rajesh Kumar Sharma",
+    "father_name": "Mahesh Kumar Sharma",
+    "age": 36,
+    "dob": "15/08/1988",
+    "address": {
+      "house": "Flat No. 302",
+      "building": "Shreeji Residency",
+      "locality": "Near Alkapuri",
+      "city": "Vadodara",
+      "district": "Vadodara",
+      "state": "Gujarat",
+      "pin": "390007"
+    },
+    "mobile": "9876543210",
+    "pan_number": "ABCDE1234F",
+    "aadhaar_number": "123456789012"
+  },
+  "vehicle": {
+    "chassis_number": "NMSHK3XC2L4P567890",
+    "engine_number": "K12M1234567",
+    "maker_name": "MARUTI SUZUKI",
+    "class_of_vehicle": "Motor Car",
+    "type_of_body": "Saloon",
+    "seating_capacity": 5,
+    "fuel_type": "Petrol",
+    "vehicle_color": "Pearl",
+    "mfg_date": "03/2024",
+    "ownership_type": "INDIVIDUAL",
+    "is_transport_vehicle": false
+  },
+  "insurance": {
+    "policy_number": "POL123456789",
+    "company": "New India Assurance"
+  },
+  "_expected_rejections": {
+    "chassis_number": "18 chars - invalid VIN length",
+    "pan_number": "ABCDE1234F - known placeholder, 4th char D not valid",
+    "aadhaar_number": "123456789012 - starts with 1, sequential, fails Verhoeff",
+    "vehicle_color": "Pearl - truncated/partial value",
+    "ownership_type": "INDIVIDUAL - must be option number, not free text"
+  }
+}

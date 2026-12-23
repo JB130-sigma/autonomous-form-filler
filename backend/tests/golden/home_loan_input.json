@@ -1,0 +1,47 @@
+{
+  "form_type": "HOME_LOAN_APPLICATION",
+  "_comment": "Deliberately includes complete, partial AND invalid data to test each validation path",
+  "applicant": {
+    "full_name": "Rohan Kumar Verma",
+    "dob": "15/08/1990",
+    "pan_number": "ABCDE1234F",
+    "aadhaar_number": "123456789012",
+    "mobile": "9876543210",
+    "email": "rohan.verma@example.com",
+    "gender": "Male",
+    "marital_status": "Married"
+  },
+  "address": {
+    "permanent": {
+      "line1": "Flat No. 302, Shreeji Residency, Near Alkapuri",
+      "city": "Vadodara",
+      "district": "Vadodara",
+      "state": "Gujarat",
+      "pin": "390007"
+    }
+  },
+  "employment": {
+    "employer_name": "Nexbranch Technologies Private Limited",
+    "designation": "Senior Software Engineer",
+    "gross_monthly_income": 95000,
+    "net_monthly_income": 75000
+  },
+  "loan": {
+    "requested_amount": 4650000,
+    "property_value": 6200000,
+    "built_up_area": 1180,
+    "tenure_years": 20
+  },
+  "bank": {
+    "ifsc_code": "UNBK0001234",
+    "account_number": "0123456789012"
+  },
+  "_expected_rejections": {
+    "pan_number": "ABCDE1234F - known placeholder, 4th char D not valid holder type",
+    "aadhaar_number": "123456789012 - starts with 1, sequential, fails Verhoeff",
+    "ifsc_code": "UNBK - not a real RBI bank code",
+    "account_number": "0123456789012 - 13 digits, no matching field pattern",
+    "employer_name": "Nexbranch... - must NOT be truncated with ..",
+    "loan_amount": "4650000 must format as 46,50,000 (Indian grouping)"
+  }
+}

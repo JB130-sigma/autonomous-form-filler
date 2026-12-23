@@ -1,0 +1,317 @@
+[
+  {
+    "field_name": "applicant_name",
+    "value": "Rohan Kumar Verma",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "dob",
+    "value": "14/06/1990",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "pan_number",
+    "value": "ABCDE1234F",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "aadhaar_number",
+    "value": "123456789012",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "mobile",
+    "value": null,
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.0,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": true
+  },
+  {
+    "field_name": "email",
+    "value": null,
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.0,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": true
+  },
+  {
+    "field_name": "father_name",
+    "value": "Suresh Chandra Verma",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "spouse_name",
+    "value": null,
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.0,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": true
+  },
+  {
+    "field_name": "residential_status",
+    "value": null,
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.0,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": true
+  },
+  {
+    "field_name": "gross_monthly_income",
+    "value": "95,000",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "net_monthly_income",
+    "value": "82,400",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "employer_name",
+    "value": "Nexbridge Software Solutions Pvt. Ltd.",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "requested_loan_amount",
+    "value": "4,650,000",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "property_value",
+    "value": "62,00,000",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "date_of_birth",
+    "value": "14/06/1990",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "gender",
+    "value": "Male",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "pincode",
+    "value": "390019",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "address_line1",
+    "value": "Plot No. 47, Sunshine Enclave, Waghodia Road, Vadodara, Guja",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "address",
+    "value": "Plot No. 47, Sunshine Enclave, Waghodia Road, Vadodara, Gujarat - 390019, Agreed Property Value: Rs. 62,00,000",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "city",
+    "value": "Vadodara",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "district",
+    "value": "Vadodara",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "state",
+    "value": "Gujarat",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "designation",
+    "value": "Senior Software Engineer",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "annual_income",
+    "value": "1,140,000",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "household_annual_income",
+    "value": "1,140,000",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "bank_name",
+    "value": "Union National Bank",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "branch_name",
+    "value": "Vadodara - Gotri Branch",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "bank_account_number",
+    "value": "0123456789012",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "account_number",
+    "value": "0123456789012",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "ifsc_code",
+    "value": "UNBK0001234",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "property_address",
+    "value": "Plot No. 47, Sunshine Enclave, Waghodia Road, Vadodara, Gujarat - 390019, Agreed Property Value: Rs. 62,00,000",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "property_type",
+    "value": "Residential Apartment (RERA Approved)",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "built_up_area",
+    "value": "1,180 sq. ft.",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "seller_name",
+    "value": "Amit Prakash Deshmukh",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  },
+  {
+    "field_name": "agreement_date",
+    "value": "05/09/2026",
+    "source_doc": "specimen_docs\\doc_aadhaar.pdf",
+    "confidence": 0.92,
+    "schema_source": "registry",
+    "page_number": 0,
+    "needs_review": false
+  }
+]
