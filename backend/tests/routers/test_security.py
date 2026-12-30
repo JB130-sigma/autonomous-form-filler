@@ -169,9 +169,16 @@ def test_security_headers_present():
 
 
 def test_reserved_usernames_blocked():
-    for bad in ("dev-user", "admin", "root", "system"):
+    for bad in ("dev-user", "guest-user", "admin", "root", "system"):
         r = client.post("/api/v1/auth/register", json={"username": bad, "password": "strong_password_123"})
         assert r.status_code == 400
+
+
+def test_optional_guest_access_when_enabled(monkeypatch):
+    monkeypatch.setenv("ALLOW_ANONYMOUS_ACCESS", "true")
+    resp = client.get("/api/v1/auth/me")
+    assert resp.status_code == 200
+    assert resp.json()["username"] == "guest-user"
 
 
 def test_query_token_blocked_on_non_download_endpoints():

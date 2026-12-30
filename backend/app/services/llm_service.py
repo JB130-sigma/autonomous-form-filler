@@ -84,10 +84,21 @@ def local_extract_fields(ocr_text: str, expected_fields: Optional[list[str]] = N
     if pan_match:
         extracted["pan_number"] = pan_match.group(1)
 
-    # Aadhaar Number: 12 digits (with optional spaces)
-    aadhaar_match = re.search(r"\b(\d{4})\s*(\d{4})\s*(\d{4})\b", ocr_text)
-    if aadhaar_match:
-        extracted["aadhaar_number"] = f"{aadhaar_match.group(1)}{aadhaar_match.group(2)}{aadhaar_match.group(3)}"
+    # Aadhaar Number: 12 digits (prefer explicit Aadhaar/UID label; never confuse with UAN)
+    aadhaar_labeled = re.search(
+        r"(?:Aadhaar|Aadhar|UID|आधार)(?:\s+(?:No|Number|Num|क्र\.?|क्रमांक|संख्या))?[:\s\-]*(\d{4})\s*(\d{4})\s*(\d{4})\b",
+        ocr_text,
+        re.IGNORECASE,
+    )
+    if aadhaar_labeled:
+        extracted["aadhaar_number"] = f"{aadhaar_labeled.group(1)}{aadhaar_labeled.group(2)}{aadhaar_labeled.group(3)}"
+    else:
+        for am in re.finditer(r"\b(\d{4})\s*(\d{4})\s*(\d{4})\b", ocr_text):
+            ctx_before = ocr_text[max(0, am.start() - 20):am.start()].lower()
+            if re.search(r"(?:uan|यूएएन|pf\s*no|account\s*no)\s*[:\-]?\s*$", ctx_before):
+                continue
+            extracted["aadhaar_number"] = f"{am.group(1)}{am.group(2)}{am.group(3)}"
+            break
 
     # Date of Birth / DOB: DD/MM/YYYY or DD-MM-YYYY (only match explicit birth dates)
     dob_match = re.search(r"(?:DOB|Date of Birth|Birth|जन्म|तिथि)[:\s]*([0-3]?[0-9][/-][0-1]?[0-9][/-][12][90]\d{2})", ocr_text, re.IGNORECASE)

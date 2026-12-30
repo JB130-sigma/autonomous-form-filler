@@ -531,7 +531,7 @@ REGISTRY: dict[str, dict[str, Any]] = {
         ],
         "aliases": [
             "health claim", "mediclaim form", "health insurance reimbursement",
-            "cashless claim form", "insurance claim", "health insurance claim form",
+            "cashless claim form", "health insurance claim form",
         ],
     },
 
@@ -813,6 +813,7 @@ REGISTRY: dict[str, dict[str, Any]] = {
         ],
         "aliases": [
             "motor insurance claim", "car insurance claim", "two wheeler insurance claim",
+            "motor comprehensive insurance claim form", "motor comprehensive",
             "vehicle insurance claim", "motor insurance claim form", "auto insurance claim",
         ],
     },
@@ -1164,7 +1165,7 @@ REGISTRY: dict[str, dict[str, Any]] = {
         ],
         "aliases": [
             "epf composite claim", "pf withdrawal form", "epf withdrawal",
-            "composite claim form", "epf form 19", "epf form 10c", "epf composite claim form",
+            "composite claim form", "epf form 19", "epf composite claim form",
             "epfo composite claim form (death / maturity)", "epfo composite claim form",
             "epfo composite claim", "epf death claim", "epf maturity claim",
         ],
@@ -1430,6 +1431,7 @@ REGISTRY: dict[str, dict[str, Any]] = {
             "eps withdrawal form 10c", "employee pension scheme form 10c",
             "employee pension scheme withdrawal", "pension scheme certificate",
             "eps withdrawal", "form 10c scheme certificate", "eps 10c",
+            "epf form 10c", "employee pension scheme",
         ],
     },
 
@@ -1635,7 +1637,7 @@ REGISTRY: dict[str, dict[str, Any]] = {
         "aliases": [
             "itr 1", "itr-1", "sahaj", "itr form 1", "income tax return 1",
             "form itr 1", "itr1", "sahaj form", "itr 1 sahaj",
-            "income tax return for individuals",
+            "income tax return for individuals (salary",
         ],
     },
 
@@ -2820,6 +2822,11 @@ REGISTRY: dict[str, dict[str, Any]] = {
 }
 
 
+from app.registry.indic_forms import INDIC_FORMS
+
+REGISTRY.update(INDIC_FORMS)
+
+
 # ── Lookup helpers ─────────────────────────────────────────────────────────────
 
 def get_form_config(form_type: str) -> dict[str, Any] | None:
@@ -2830,13 +2837,13 @@ def get_form_config(form_type: str) -> dict[str, Any] | None:
 def match_form_type(text: str) -> str | None:
     """
     Attempt to match a raw string (e.g. extracted from form header/text) to a
-    known registry key.
+    known registry key. Supports English (Latin) and Hindi/Marathi (Devanagari).
     
     Strategy:
       1. Exact key match (case-insensitive).
       2. Alias matching sorted by length descending, so longer/more specific
          aliases match before shorter generic substrings.
-      3. Normalized alphanumeric matching (stripping punctuation/underscores/hyphens).
+      3. Normalized alphanumeric + Devanagari matching.
     """
     if not text:
         return None
@@ -2848,7 +2855,7 @@ def match_form_type(text: str) -> str | None:
         if text_lower == key.lower():
             return key
 
-    # 2. Check aliases sorted by length descending with word boundaries (longest match wins)
+    # 2. Check aliases sorted by length descending with word boundaries (Latin + Devanagari)
     import re
     all_aliases: list[tuple[str, str]] = []
     for key, config in REGISTRY.items():
@@ -2857,16 +2864,19 @@ def match_form_type(text: str) -> str | None:
 
     all_aliases.sort(key=lambda item: len(item[0]), reverse=True)
 
+    wb_l = r"(?<![a-z0-9\u0900-\u097f])"
+    wb_r = r"(?![a-z0-9\u0900-\u097f])"
+
     for alias, key in all_aliases:
-        if alias and re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", text_lower):
+        if alias and re.search(rf"{wb_l}{re.escape(alias)}{wb_r}", text_lower):
             return key
 
-    # 3. Normalized alphanumeric fallback (handles file names like 'form_education-loan.pdf')
-    norm_text = re.sub(r'[^a-z0-9]+', ' ', text_lower).strip()
+    # 3. Normalized alphanumeric + Devanagari fallback
+    norm_text = re.sub(r'[^a-z0-9\u0900-\u097f]+', ' ', text_lower).strip()
     if norm_text:
         for alias, key in all_aliases:
-            norm_alias = re.sub(r'[^a-z0-9]+', ' ', alias).strip()
-            if norm_alias and re.search(rf"(?<![a-z0-9]){re.escape(norm_alias)}(?![a-z0-9])", norm_text):
+            norm_alias = re.sub(r'[^a-z0-9\u0900-\u097f]+', ' ', alias).strip()
+            if norm_alias and re.search(rf"{wb_l}{re.escape(norm_alias)}{wb_r}", norm_text):
                 return key
 
     return None

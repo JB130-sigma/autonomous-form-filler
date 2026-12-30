@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 interface AstraPipelineHUDProps {
   routeHistory: string[];
@@ -7,19 +7,21 @@ interface AstraPipelineHUDProps {
   executionMode: "offline" | "online" | "assist";
   extractedCount: number;
   reviewCount: number;
+  hasError?: boolean;
+  defaultExpanded?: boolean;
 }
 
-const PIPELINE_STAGES: { id: string; label: string; code: string }[] = [
-  { id: "form_type_agent", label: "form_type_agent", code: "01" },
-  { id: "schema_inference_agent", label: "schema_inference_agent", code: "02" },
-  { id: "document_guidance_agent", label: "document_guidance_agent", code: "03" },
-  { id: "ocr_agent", label: "ocr_agent", code: "04" },
-  { id: "doc_classify_agent", label: "doc_classify_agent", code: "05" },
-  { id: "extract_agent", label: "extract_agent", code: "06" },
-  { id: "translate_agent", label: "translate_agent", code: "07" },
-  { id: "validate_agent", label: "validate_agent", code: "08" },
-  { id: "decision_agent", label: "decision_agent", code: "09" },
-  { id: "map_agent", label: "map_agent", code: "10" },
+const PIPELINE_STAGES: { id: string; label: string; purpose: string; code: string }[] = [
+  { id: "form_type_agent", label: "form_type_agent", purpose: "Identifies the uploaded form type", code: "01" },
+  { id: "schema_inference_agent", label: "schema_inference_agent", purpose: "Infers required fields & documents", code: "02" },
+  { id: "document_guidance_agent", label: "document_guidance_agent", purpose: "Builds the supporting document checklist", code: "03" },
+  { id: "ocr_agent", label: "ocr_agent", purpose: "Reads text from scanned PDFs and photos", code: "04" },
+  { id: "doc_classify_agent", label: "doc_classify_agent", purpose: "Classifies each uploaded document", code: "05" },
+  { id: "extract_agent", label: "extract_agent", purpose: "Extracts structured user details", code: "06" },
+  { id: "translate_agent", label: "translate_agent", purpose: "Handles Hindi, Marathi, and English text", code: "07" },
+  { id: "validate_agent", label: "validate_agent", purpose: "Checks formats and flags inconsistencies", code: "08" },
+  { id: "decision_agent", label: "decision_agent", purpose: "Routes low-confidence items for review", code: "09" },
+  { id: "map_agent", label: "map_agent", purpose: "Maps verified data onto the target form", code: "10" },
 ];
 
 function inferWorkingStageId(
@@ -41,7 +43,6 @@ function inferWorkingStageId(
   if (p.includes("schema") || p.includes("infer")) return "schema_inference_agent";
   if (p.includes("form_type") || p.includes("form type")) return "form_type_agent";
 
-  // Fallback: highlight the next stage after the last executed one, or stage 01 on startup
   const executed = new Set(routeHistory);
   const nextStage = PIPELINE_STAGES.find((s) => !executed.has(s.id));
   if (nextStage) return nextStage.id;
@@ -55,109 +56,177 @@ export const AstraPipelineHUD: React.FC<AstraPipelineHUDProps> = ({
   executionMode,
   extractedCount,
   reviewCount,
+  hasError = false,
+  defaultExpanded = true,
 }) => {
+  const [expanded, setExpanded] = useState<boolean>(defaultExpanded);
   const executedSet = new Set(routeHistory);
   const lastExecuted = routeHistory.length > 0 ? routeHistory[routeHistory.length - 1] : null;
   const workingStageId = inferWorkingStageId(isProcessing, currentPhase, routeHistory);
   const activeCount = PIPELINE_STAGES.filter((s) => executedSet.has(s.id)).length;
 
+  const modeLabel =
+    executionMode === "online"
+      ? "Online Form"
+      : executionMode === "assist"
+      ? "Voice Assistant"
+      : "Offline PDF";
+
   return (
-    <div className={`astra-panel rounded-xl px-3 py-2 mb-2 shrink-0 ${isProcessing ? "astra-panel-active" : ""}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span
-              className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                isProcessing ? "animate-ping bg-cyan-400" : reviewCount > 0 ? "bg-amber-400" : "bg-emerald-400"
-              }`}
-            />
-            <span
-              className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                isProcessing ? "bg-cyan-400" : reviewCount > 0 ? "bg-amber-400" : "bg-emerald-400"
-              }`}
-            />
+    <div
+      className={`bg-white border rounded-xl shadow-sm shrink-0 overflow-hidden transition-colors ${
+        isProcessing
+          ? "border-blue-300"
+          : hasError
+          ? "border-red-300"
+          : "border-slate-200"
+      }`}
+    >
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        className="w-full px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-slate-50 transition-colors"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span
+            className={`inline-block h-2.5 w-2.5 rounded-full shrink-0 ${
+              hasError
+                ? "bg-red-500"
+                : isProcessing
+                ? "bg-blue-600 animate-pulse"
+                : reviewCount > 0
+                ? "bg-amber-500"
+                : activeCount > 0
+                ? "bg-emerald-500"
+                : "bg-slate-300"
+            }`}
+          />
+          <span className="text-xs font-semibold text-slate-900">
+            Agent Execution Pipeline
           </span>
-          <span className="text-[10px] font-mono font-bold tracking-[0.18em] uppercase text-cyan-300">
-            ASTRA Autonomous Core
-          </span>
-          <span className="text-[10px] font-mono text-slate-300 hidden sm:inline truncate">
-            {isProcessing
-              ? `// LIVE: ${workingStageId || "agent"} • ${currentPhase || "Executing live agent pipeline..."}`
+          <span className="text-xs text-slate-500 truncate hidden sm:inline">
+            {hasError
+              ? "Execution stopped with an error"
+              : isProcessing
+              ? currentPhase || `Running ${workingStageId || "pipeline"}...`
               : routeHistory.length > 0
-              ? `// ${lastExecuted} • ${activeCount}/${PIPELINE_STAGES.length} stages active`
-              : "// Standby — upload blank form & documents to engage"}
+              ? `${activeCount} of ${PIPELINE_STAGES.length} stages completed (${lastExecuted})`
+              : "Idle — upload a form and documents to begin"}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[10px] font-mono shrink-0">
-          <span className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-cyan-500/30 text-cyan-300">
-            MODE: {executionMode === "online" ? "PLAYWRIGHT" : executionMode === "assist" ? "VOICE-ASSIST" : "PDF-ENGINE"}
+
+        <div className="flex items-center gap-2 text-[11px] shrink-0">
+          <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-medium">
+            {modeLabel}
           </span>
-          <span className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-emerald-500/30 text-emerald-300">
-            FIELDS: {extractedCount}
+          <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-medium">
+            {extractedCount} fields
           </span>
           {reviewCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-400/40 text-amber-300">
-              REVIEW: {reviewCount}
+            <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-medium">
+              {reviewCount} review
             </span>
           )}
+          <span className="text-slate-400 font-medium ml-1">
+            {expanded ? "Hide" : "Details"}
+          </span>
         </div>
-      </div>
+      </button>
 
-      {/* Live neural progress scanline */}
       {isProcessing && (
-        <div className="relative h-0.5 w-full bg-slate-800 rounded-full overflow-hidden mb-2 astra-scan-bar" />
+        <div className="relative h-0.5 w-full bg-slate-100 overflow-hidden astra-scan-bar" />
       )}
 
-      {/* Agent Node Chain */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-        {PIPELINE_STAGES.map((stage) => {
-          const isDone = executedSet.has(stage.id);
-          const isHumanWait = stage.id === "map_agent" && reviewCount > 0 && !isDone;
-          const isWorking = workingStageId === stage.id;
+      {expanded && (
+        <div className="px-4 pb-3 pt-2 border-t border-slate-100">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            {PIPELINE_STAGES.map((stage) => {
+              const isDone = executedSet.has(stage.id);
+              const isHumanWait = stage.id === "map_agent" && reviewCount > 0 && !isDone;
+              const isWorking = workingStageId === stage.id;
+              const isFailed = hasError && !isDone && isWorking;
 
-          return (
-            <div
-              key={stage.id}
-              title={isWorking ? `${stage.id} — currently working` : stage.id}
-              data-testid={`agent-node-${stage.id}`}
-              data-working={isWorking ? "true" : "false"}
-              className={`rounded-md px-2 py-1 border text-left transition-all font-mono flex items-center justify-between gap-1.5 ${
-                isWorking
-                  ? "astra-agent-working border-cyan-300 text-cyan-100"
-                  : isDone
-                  ? "bg-emerald-500/15 border-emerald-400/45 text-emerald-300"
-                  : isHumanWait
-                  ? "bg-amber-500/15 border-amber-400/45 text-amber-300"
-                  : "bg-slate-900/75 border-slate-700/70 text-slate-300"
-              }`}
-            >
-              <div className="flex items-center gap-1.5 min-w-0 relative z-10">
-                <span className="relative flex h-2 w-2 shrink-0">
-                  {isWorking ? (
-                    <>
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-90" />
-                      <span className="astra-beacon-flash relative inline-flex rounded-full h-2 w-2 bg-white shadow-[0_0_8px_#22d3ee]" />
-                    </>
-                  ) : isDone ? (
-                    <span className="inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]" />
-                  ) : isHumanWait ? (
-                    <span className="animate-pulse inline-flex rounded-full h-2 w-2 bg-amber-400" />
-                  ) : (
-                    <span className="inline-flex rounded-full h-2 w-2 bg-slate-600" />
-                  )}
-                </span>
-                <span className="text-[9px] opacity-80 shrink-0">{stage.code}</span>
-                <span className="text-[9.5px] font-semibold truncate">{stage.label}</span>
-              </div>
-              {isWorking && (
-                <span className="relative z-10 text-[7.5px] font-bold px-1 py-0.2 rounded bg-cyan-300/25 border border-cyan-200/70 text-cyan-100 tracking-wider shrink-0">
-                  ON
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              const statusText = isFailed
+                ? "Failed"
+                : isWorking
+                ? "Running"
+                : isDone
+                ? "Completed"
+                : isHumanWait
+                ? "Waiting"
+                : "Pending";
+
+              return (
+                <div
+                  key={stage.id}
+                  title={`${stage.label} — ${stage.purpose}`}
+                  data-testid={`agent-node-${stage.id}`}
+                  data-working={isWorking ? "true" : "false"}
+                  className={`rounded-lg px-2.5 py-2 border text-left transition-colors ${
+                    isFailed
+                      ? "bg-red-50 border-red-300 text-red-900"
+                      : isWorking
+                      ? "astra-agent-working border-blue-400 text-blue-950"
+                      : isDone
+                      ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                      : isHumanWait
+                      ? "bg-amber-50 border-amber-200 text-amber-900"
+                      : "bg-slate-50 border-slate-200 text-slate-600"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`inline-flex h-2 w-2 rounded-full shrink-0 ${
+                          isFailed
+                            ? "bg-red-500"
+                            : isWorking
+                            ? "astra-beacon-flash bg-blue-600"
+                            : isDone
+                            ? "bg-emerald-500"
+                            : isHumanWait
+                            ? "bg-amber-500"
+                            : "bg-slate-300"
+                        }`}
+                      />
+                      <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                        {stage.code}
+                      </span>
+                      <span className="text-[11px] font-medium truncate">
+                        {stage.label}
+                      </span>
+                    </div>
+                    {isWorking && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white shrink-0">
+                        ON
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-1 text-[10px]">
+                    <span className="text-slate-500 truncate">{stage.purpose}</span>
+                    <span
+                      className={`font-medium shrink-0 ${
+                        isFailed
+                          ? "text-red-700"
+                          : isWorking
+                          ? "text-blue-700"
+                          : isDone
+                          ? "text-emerald-700"
+                          : isHumanWait
+                          ? "text-amber-700"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      {statusText}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

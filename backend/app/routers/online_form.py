@@ -35,6 +35,7 @@ class OnlineInspectRequest(BaseModel):
     session_id: str
     target_url: str
     field_overrides: dict[str, Any] = Field(default_factory=dict)
+    multi_step_next_selector: Optional[str] = None
 
 
 class OnlinePreviewRequest(BaseModel):
@@ -49,6 +50,7 @@ class OnlineSubmitRequest(BaseModel):
     explicit_user_approval: bool = False
     legal_declaration_approved: bool = False
     submit_selector: Optional[str] = None
+    multi_step_next_selector: Optional[str] = None
 
 
 def _get_session_profile(session_id: str, overrides: dict[str, Any]) -> dict[str, Any]:
@@ -79,7 +81,11 @@ def inspect_online_form(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    res = online_form_service.run_playwright_action(action="inspect", url=req.target_url)
+    res = online_form_service.run_playwright_action(
+        action="inspect",
+        url=req.target_url,
+        multi_step_next_selector=req.multi_step_next_selector,
+    )
     if res.get("status") == "error":
         raise HTTPException(status_code=502, detail=res.get("error") or "Inspection failed.")
 
@@ -117,7 +123,11 @@ def preview_online_form_fill(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    inspected = online_form_service.run_playwright_action(action="inspect", url=req.target_url)
+    inspected = online_form_service.run_playwright_action(
+        action="inspect",
+        url=req.target_url,
+        multi_step_next_selector=req.multi_step_next_selector,
+    )
     if inspected.get("status") in ("error", "blocked_captcha_or_mfa"):
         record_audit_event(
             db,
@@ -218,6 +228,7 @@ def submit_online_form_with_approval(
         screenshot_path=shot_path,
         explicit_user_approval=True,
         legal_declaration_approved=req.legal_declaration_approved,
+        multi_step_next_selector=req.multi_step_next_selector,
         submit_selector=req.submit_selector,
     )
 

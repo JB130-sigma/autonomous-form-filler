@@ -23,10 +23,13 @@ load_dotenv()
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "./uploads")
 OUTPUT_DIR = os.getenv("OUTPUT_DIR", "./outputs")
 MAX_UPLOAD_SIZE_BYTES = int(float(os.getenv("MAX_UPLOAD_SIZE_MB", "25")) * 1024 * 1024)
-MAX_PDF_PAGES = int(os.getenv("MAX_PDF_PAGES", "30"))
+MAX_PDF_PAGES = int(os.getenv("MAX_PDF_PAGES", "100"))
 
 _SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
-_ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg"}
+_ALLOWED_EXTENSIONS = {
+    ".pdf", ".png", ".jpg", ".jpeg", ".jfif",
+    ".webp", ".gif", ".bmp", ".tif", ".tiff",
+}
 _ALLOWED_MIME_TYPES = {
     "application/pdf",
     "application/x-pdf",
@@ -35,9 +38,36 @@ _ALLOWED_MIME_TYPES = {
     "image/jpeg",
     "image/pjpeg",
     "image/jpg",
+    "image/jfif",
+    "image/webp",
+    "image/gif",
+    "image/bmp",
+    "image/x-ms-bmp",
+    "image/tiff",
+    "image/x-tiff",
     "application/octet-stream",
 }
 _DANGEROUS_PDF_TOKENS = (b"/JavaScript", b"/JS ", b"/JS(", b"/Launch")
+
+
+def _detect_magic_format(content: bytes) -> Optional[str]:
+    """Sniff actual file format from magic bytes (independent of filename)."""
+    head = content.lstrip()[:16]
+    if head.startswith(b"%PDF-"):
+        return ".pdf"
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if content.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return ".webp"
+    if content.startswith((b"GIF87a", b"GIF89a")):
+        return ".gif"
+    if content.startswith(b"BM"):
+        return ".bmp"
+    if content.startswith((b"II*\x00", b"MM\x00*")):
+        return ".tiff"
+    return None
 
 
 def validate_session_id(session_id: str) -> str:
@@ -60,13 +90,18 @@ def is_within_directory(path: str, base_dir: str) -> bool:
 def validate_upload_bytes(filename: str, content_type: Optional[str], content: bytes) -> str:
     """
     Validate extension, MIME type, file size, magic bytes, and PDF safety.
-    Returns normalized lowercase extension.
+    Supports any common PDF or image form format (PDF, PNG, JPG, JPEG, JFIF,
+    WebP, GIF, BMP, TIF, TIFF) including misnamed valid images/PDFs.
+    Returns normalized lowercase extension matching the actual file content.
     """
     ext = os.path.splitext(os.path.basename(filename or ""))[1].lower()
     if ext not in _ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported file extension '{ext or 'none'}'. Allowed: PDF, PNG, JPG, JPEG.",
+            detail=(
+                f"Unsupported file extension '{ext or 'none'}'. "
+                "Allowed: PDF, PNG, JPG, JPEG, JFIF, WebP, GIF, BMP, TIF, TIFF."
+            ),
         )
 
     if len(content) == 0:
@@ -83,10 +118,15 @@ def validate_upload_bytes(filename: str, content_type: Optional[str], content: b
         if ct and ct not in _ALLOWED_MIME_TYPES:
             raise HTTPException(status_code=400, detail=f"Unsupported MIME type '{ct}'.")
 
-    # Magic-byte validation
-    if ext == ".pdf":
-        if not content.lstrip()[:8].startswith(b"%PDF-"):
-            raise HTTPException(status_code=400, detail="Invalid PDF file: missing %PDF header.")
+    # Sniff real file format from magic bytes so valid renamed images/PDFs still succeed
+    sniffed = _detect_magic_format(content)
+    if sniffed is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or unrecognized file header. Upload a valid PDF or image form.",
+        )
+
+    if sniffed == ".pdf":
         for token in _DANGEROUS_PDF_TOKENS:
             if token in content:
                 raise HTTPException(
@@ -105,14 +145,8 @@ def validate_upload_bytes(filename: str, content_type: Optional[str], content: b
                 status_code=400,
                 detail=f"PDF page count ({page_count}) exceeds supported limit of {MAX_PDF_PAGES} pages.",
             )
-    elif ext == ".png":
-        if not content.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise HTTPException(status_code=400, detail="Invalid PNG file header.")
-    elif ext in (".jpg", ".jpeg"):
-        if not content.startswith(b"\xff\xd8\xff"):
-            raise HTTPException(status_code=400, detail="Invalid JPEG file header.")
 
-    return ext
+    return sniffed
 
 
 def ensure_session_dirs(session_id: str) -> tuple[str, str]:

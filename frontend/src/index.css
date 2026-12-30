@@ -3,91 +3,75 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --surface-bg: #f8fafc;
+  --surface-card: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent-primary: #2563eb;
+  --accent-primary-hover: #1d4ed8;
 }
 
 body {
   margin: 0;
-  background-color: #040812;
-  color: #f1f5f9;
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'Roboto', sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'Roboto', 'Noto Sans Devanagari', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow: hidden;
-  height: 100vh;
 }
 
-/* Futuristic neural grid + animated ambient aurora backdrop */
-.astra-grid-bg {
-  position: relative;
-  background-color: #040812;
-  background-image:
-    radial-gradient(ellipse 75% 50% at 15% -10%, rgba(34, 211, 238, 0.16), transparent 65%),
-    radial-gradient(ellipse 65% 45% at 88% 105%, rgba(99, 102, 241, 0.16), transparent 65%),
-    radial-gradient(ellipse 40% 35% at 50% 50%, rgba(14, 165, 233, 0.06), transparent 70%),
-    linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 30px 30px, 30px 30px;
-  animation: astraGridDrift 24s linear infinite;
-}
-
-@keyframes astraGridDrift {
-  0% { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
-  100% { background-position: 0 0, 0 0, 0 0, 30px 30px, 30px 30px; }
-}
-
-/* Floating ambient orbs */
-.astra-orb {
-  position: fixed;
-  border-radius: 9999px;
-  filter: blur(85px);
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.28;
-  animation: astraFloat 14s ease-in-out infinite alternate;
-}
-
-@keyframes astraFloat {
-  0% { transform: translate(0px, 0px) scale(1); }
-  50% { transform: translate(28px, -18px) scale(1.08); }
-  100% { transform: translate(-18px, 22px) scale(0.95); }
-}
-
-/* Cyber glass panels with subtle depth and hover lift */
+/* Clean modern SaaS card surface (replaces heavy neon cyber borders) */
 .astra-panel {
   position: relative;
-  background: rgba(9, 16, 32, 0.86);
-  border: 1px solid rgba(56, 189, 248, 0.22);
-  backdrop-filter: blur(16px);
-  box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.7),
-    0 12px 30px -12px rgba(2, 6, 23, 0.9),
-    inset 0 1px 0 rgba(125, 211, 252, 0.08);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 1px 3px 0 rgba(15, 23, 42, 0.03);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .astra-panel:hover {
-  border-color: rgba(56, 189, 248, 0.36);
+  border-color: #cbd5e1;
 }
 
 .astra-panel-active {
-  border-color: rgba(34, 211, 238, 0.65);
-  animation: astraGlowPulse 2.2s ease-in-out infinite;
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
-@keyframes astraGlowPulse {
-  0%, 100% {
-    box-shadow:
-      0 0 18px -6px rgba(34, 211, 238, 0.45),
-      inset 0 0 18px -12px rgba(34, 211, 238, 0.25);
-  }
-  50% {
-    box-shadow:
-      0 0 32px -4px rgba(34, 211, 238, 0.75),
-      inset 0 0 24px -10px rgba(34, 211, 238, 0.38);
-  }
+/* Kept as clean neutral backdrop so existing components (incl. 9:16 frame) remain consistent */
+.astra-grid-bg {
+  position: relative;
+  background-color: #f8fafc;
+  background-image: radial-gradient(#e2e8f0 0.75px, transparent 0.75px);
+  background-size: 20px 20px;
 }
 
+/* Ambient orbs intentionally suppressed for clean SaaS aesthetic */
+.astra-orb {
+  display: none;
+}
+
+/* Primary action button */
+.astra-btn-cyber {
+  background: #2563eb;
+  color: #ffffff;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+}
+
+.astra-btn-cyber:hover:not(:disabled) {
+  background: #1d4ed8;
+  box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.35);
+}
+
+.astra-btn-cyber:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+/* Subtle linear progress bar for live processing */
 @keyframes astraScan {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(300%); }
@@ -98,113 +82,72 @@ body {
   position: absolute;
   inset: 0;
   width: 35%;
-  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.95), rgba(129, 140, 248, 0.8), transparent);
-  animation: astraScan 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  background: linear-gradient(90deg, transparent, #2563eb, #3b82f6, transparent);
+  animation: astraScan 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes astraFadeUp {
-  0% { opacity: 0; transform: translateY(10px) scale(0.985); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
 .astra-enter {
-  animation: astraFadeUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: astraFadeUp 0.2s ease-out both;
 }
 
-@keyframes astraShimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-.astra-btn-cyber {
-  background: linear-gradient(110deg, #06b6d4 0%, #3b82f6 45%, #6366f1 80%, #06b6d4 100%);
-  background-size: 220% 100%;
-  transition: transform 0.18s ease, box-shadow 0.25s ease, filter 0.2s ease;
-}
-
-.astra-btn-cyber:hover:not(:disabled) {
-  animation: astraShimmer 2.2s linear infinite;
-  box-shadow: 0 0 24px -2px rgba(34, 211, 238, 0.72);
-  transform: translateY(-1px);
-}
-
-.astra-btn-cyber:active:not(:disabled) {
-  transform: translateY(0px) scale(0.99);
-}
-
-/* Custom slim glowing scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.4);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.38);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.72);
-}
-
-/* Ensure crisp dark inputs across browsers */
-input::placeholder,
-textarea::placeholder {
-  color: rgba(148, 163, 184, 0.75);
-}
-
-/* Active working agent flashing beacon + neon sweep animation */
-@keyframes astraAgentFlash {
+/* Restrained active agent indicator (subtle blue border + soft pulse) */
+@keyframes astraAgentPulse {
   0%, 100% {
-    border-color: rgba(34, 211, 238, 0.95);
-    box-shadow:
-      0 0 14px -2px rgba(34, 211, 238, 0.85),
-      inset 0 0 10px -4px rgba(34, 211, 238, 0.45);
-    background-color: rgba(6, 182, 212, 0.22);
+    border-color: #3b82f6;
+    background-color: #eff6ff;
   }
   50% {
-    border-color: rgba(125, 211, 252, 1);
-    box-shadow:
-      0 0 24px 1px rgba(56, 189, 248, 1),
-      0 0 6px 0px rgba(255, 255, 255, 0.35),
-      inset 0 0 14px -2px rgba(56, 189, 248, 0.65);
-    background-color: rgba(14, 165, 233, 0.34);
+    border-color: #93c5fd;
+    background-color: #f8fafc;
   }
-}
-
-@keyframes astraAgentSweep {
-  0% { transform: translateX(-120%) skewX(-18deg); }
-  100% { transform: translateX(260%) skewX(-18deg); }
 }
 
 .astra-agent-working {
   position: relative;
-  overflow: hidden;
-  animation: astraAgentFlash 0.9s ease-in-out infinite;
-}
-
-.astra-agent-working::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 48%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(165, 243, 252, 0.42),
-    transparent
-  );
-  animation: astraAgentSweep 1.15s linear infinite;
-  pointer-events: none;
+  animation: astraAgentPulse 1.6s ease-in-out infinite;
 }
 
 @keyframes astraBeaconBlink {
-  0%, 100% { opacity: 1; transform: scale(1.1); }
-  50% { opacity: 0.25; transform: scale(0.8); }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 .astra-beacon-flash {
-  animation: astraBeaconBlink 0.6s ease-in-out infinite;
+  animation: astraBeaconBlink 1.1s ease-in-out infinite;
+}
+
+/* Crisp accessible scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Accessible focus rings */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8;
 }

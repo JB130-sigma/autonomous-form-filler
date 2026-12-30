@@ -22,7 +22,6 @@ interface ReviewScreenProps {
   isResuming?: boolean;
 }
 
-// Built-in glossary lookup for common government jargon
 const COMMON_JARGON: Record<string, string> = {
   pan: "Permanent Account Number: 10-digit alphanumeric tax identifier issued by the Income Tax Department.",
   aadhaar: "12-digit unique identity number issued by UIDAI, verified via Verhoeff algorithm.",
@@ -57,20 +56,17 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
   const startVoiceInput = (fieldName: string) => {
     if (!SpeechRecognitionCtor) return;
     const rec = new SpeechRecognitionCtor();
-    const langCode = i18n.language?.startsWith("hi")
+    rec.lang = i18n.language?.startsWith("hi")
       ? "hi-IN"
       : i18n.language?.startsWith("mr")
       ? "mr-IN"
       : "en-IN";
-    rec.lang = langCode;
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     setListeningField(fieldName);
     rec.onresult = (event: any) => {
       const transcript = event?.results?.[0]?.[0]?.transcript || "";
-      if (transcript) {
-        handleInputChange(fieldName, transcript.trim());
-      }
+      if (transcript) handleInputChange(fieldName, transcript.trim());
       setListeningField(null);
     };
     rec.onerror = () => setListeningField(null);
@@ -99,17 +95,11 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
   };
 
   const handleInputChange = (fieldName: string, value: string) => {
-    setCorrections((prev) => ({
-      ...prev,
-      [fieldName]: value,
-    }));
+    setCorrections((prev) => ({ ...prev, [fieldName]: value }));
   };
 
   const toggleHelp = (index: number) => {
-    setExpandedHelp((prev) => ({
-      ...prev,
-      [index]: !prev[index],
-    }));
+    setExpandedHelp((prev) => ({ ...prev, [index]: !prev[index] }));
   };
 
   const hasBlocking = flags.some((f) => f.severity === "blocking");
@@ -118,25 +108,23 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
     if (flag.guidance?.term_help) return flag.guidance.term_help;
     const textToScan = `${flag.field_name || ""} ${flag.message || ""}`.toLowerCase();
     for (const [key, def] of Object.entries(COMMON_JARGON)) {
-      if (textToScan.includes(key)) {
-        return def;
-      }
+      if (textToScan.includes(key)) return def;
     }
     return null;
   };
 
   return (
-    <div className="astra-panel astra-enter rounded-xl border border-amber-400/45 p-3 space-y-2 shrink-0">
-      <div className="flex items-center justify-between pb-2 border-b border-slate-700/70">
-        <div className="flex items-center gap-2">
-          <div className="h-6 w-6 rounded-full bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-rose-300 font-bold text-xs shrink-0 animate-pulse">
+    <div className="bg-white border border-amber-300 rounded-xl p-4 shadow-sm space-y-3 shrink-0">
+      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+        <div className="flex items-center gap-2.5">
+          <div className="h-7 w-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm shrink-0">
             !
           </div>
           <div>
-            <h2 className="text-xs font-bold text-slate-100 leading-tight font-mono">
+            <h2 className="text-sm font-semibold text-slate-900 leading-tight">
               {t("review_title")}
             </h2>
-            <p className="text-[10px] text-slate-300 leading-tight">
+            <p className="text-xs text-slate-500 mt-0.5">
               {t("review_subtitle")}
             </p>
           </div>
@@ -144,7 +132,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
         <SchemaSourceBadge schemaSource={schemaSource} />
       </div>
 
-      <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+      <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
         {flags.map((flag, idx) => {
           const isBlocking = flag.severity === "blocking";
           const field = flag.field_name || `field_${idx}`;
@@ -154,111 +142,110 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
           return (
             <div
               key={idx}
-              className={`p-2.5 rounded-lg border ${
+              className={`p-3 rounded-lg border ${
                 isBlocking
-                  ? "bg-rose-950/55 border-rose-400/40"
-                  : "bg-amber-950/50 border-amber-400/40"
+                  ? "bg-red-50/70 border-red-200"
+                  : "bg-amber-50/60 border-amber-200"
               }`}
             >
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="w-full">
-                  <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                    <span
-                      className={`text-[9px] font-mono uppercase font-bold px-1.5 py-0.5 rounded border ${
-                        isBlocking
-                          ? "bg-rose-500/25 text-rose-200 border-rose-400/40"
-                          : "bg-amber-500/25 text-amber-200 border-amber-400/40"
-                      }`}
-                    >
-                      {flag.severity}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className={`text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full border ${
+                      isBlocking
+                        ? "bg-red-100 text-red-700 border-red-200"
+                        : "bg-amber-100 text-amber-800 border-amber-200"
+                    }`}
+                  >
+                    {flag.severity}
+                  </span>
+                  {flag.field_name && (
+                    <span className="text-xs font-medium text-slate-800">
+                      Field:{" "}
+                      <code className="bg-white border border-slate-200 text-slate-900 px-1.5 py-0.5 rounded text-[11px]">
+                        {flag.field_name}
+                      </code>
                     </span>
-                    {flag.field_name && (
-                      <span className="font-semibold text-xs text-slate-100">
-                        Field: <code className="bg-slate-900 border border-cyan-500/30 text-cyan-200 px-1.5 py-0.5 rounded text-[10px]">{flag.field_name}</code>
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-200 mt-1 leading-snug">
-                    {flag.message}
-                  </p>
-
-                  {/* Plain-English Guidance Explanations */}
-                  {flag.guidance?.summary && (
-                    <div className="mt-1.5 text-[10px] bg-slate-950/80 p-1.5 rounded border border-cyan-500/30 text-cyan-100">
-                      <div className="font-semibold flex items-center gap-1 text-cyan-300 mb-0.5">
-                        <span>ℹ️ {t("why_review_needed")}</span>
-                      </div>
-                      <p>{flag.guidance.summary}</p>
-                    </div>
-                  )}
-
-                  {flag.guidance?.action_hint && (
-                    <div className="mt-1 text-[10px] bg-emerald-950/60 p-1.5 rounded border border-emerald-400/35 text-emerald-100">
-                      <span className="font-semibold text-emerald-300">{t("what_to_enter")} </span>
-                      {flag.guidance.action_hint}
-                    </div>
-                  )}
-
-                  {/* Expandable "Need help with this term?" */}
-                  {termHelp && (
-                    <div className="mt-1">
-                      <button
-                        type="button"
-                        onClick={() => toggleHelp(idx)}
-                        className="text-[10px] text-cyan-300 hover:text-cyan-200 font-medium inline-flex items-center gap-0.5 focus:outline-hidden"
-                      >
-                        <span>{isHelpOpen ? "▾" : "▸"}</span>
-                        <span>{t("need_term_help")}</span>
-                      </button>
-                      {isHelpOpen && (
-                        <div
-                          data-testid={`term-help-${idx}`}
-                          className="mt-1 p-1.5 bg-indigo-950/75 border border-indigo-400/40 rounded text-[10px] text-indigo-100 leading-snug"
-                        >
-                          <div className="font-semibold text-indigo-200 mb-0.5">{t("term_explanation")}</div>
-                          <div>{termHelp}</div>
-                        </div>
-                      )}
-                    </div>
                   )}
                 </div>
+
+                <p className="text-xs text-slate-800 leading-relaxed">{flag.message}</p>
+
+                {flag.guidance?.summary && (
+                  <div className="text-xs bg-white p-2 rounded-md border border-slate-200 text-slate-700">
+                    <div className="font-semibold text-slate-900 mb-0.5">
+                      {t("why_review_needed")}
+                    </div>
+                    <p>{flag.guidance.summary}</p>
+                  </div>
+                )}
+
+                {flag.guidance?.action_hint && (
+                  <div className="text-xs bg-emerald-50 p-2 rounded-md border border-emerald-200 text-emerald-900">
+                    <span className="font-semibold">{t("what_to_enter")} </span>
+                    {flag.guidance.action_hint}
+                  </div>
+                )}
+
+                {termHelp && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => toggleHelp(idx)}
+                      className="text-xs text-blue-600 hover:text-blue-700 font-medium inline-flex items-center gap-1"
+                    >
+                      <span>{isHelpOpen ? "▾" : "▸"}</span>
+                      <span>{t("need_term_help")}</span>
+                    </button>
+                    {isHelpOpen && (
+                      <div
+                        data-testid={`term-help-${idx}`}
+                        className="mt-1.5 p-2 bg-indigo-50 border border-indigo-200 rounded-md text-xs text-indigo-900 leading-relaxed"
+                      >
+                        <div className="font-semibold mb-0.5">{t("term_explanation")}</div>
+                        <div>{termHelp}</div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {flag.field_name && (
-                <div className="mt-2 pt-1.5 border-t border-slate-700/70">
-                  <div className="flex items-center justify-between mb-1 gap-1 flex-wrap">
-                    <label className="block text-[10px] font-medium text-slate-200">
-                      {t("provide_value_for")} <span className="font-semibold text-cyan-200 font-mono">{flag.field_name}</span>:
+                <div className="mt-2.5 pt-2 border-t border-slate-200/80">
+                  <div className="flex items-center justify-between mb-1 gap-2 flex-wrap">
+                    <label className="text-xs font-medium text-slate-700">
+                      {t("provide_value_for")}{" "}
+                      <span className="font-semibold text-slate-900">{flag.field_name}</span>:
                     </label>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       {typeof window !== "undefined" && "speechSynthesis" in window && (
                         <button
                           type="button"
                           onClick={() => speakPrompt(flag.guidance?.action_hint || flag.message)}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100"
+                          className="text-[11px] px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-slate-700"
                           title="Read question aloud"
                         >
-                          🔊
+                          Listen
                         </button>
                       )}
                       {SpeechRecognitionCtor && (
                         <button
                           type="button"
                           onClick={() => startVoiceInput(field)}
-                          className={`text-[10px] px-1.5 py-0.5 rounded border ${
+                          className={`text-[11px] px-2 py-0.5 rounded-md border font-medium ${
                             listeningField === field
-                              ? "bg-rose-500/30 border-rose-400 text-rose-100 animate-pulse"
-                              : "bg-cyan-500/15 border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25"
+                              ? "bg-red-50 border-red-300 text-red-700"
+                              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
                           }`}
                           title="Dictate answer by voice"
                         >
-                          {listeningField === field ? "Listening…" : "🎤 Voice"}
+                          {listeningField === field ? "Listening..." : "Dictate"}
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => handleInputChange(field, "N/A")}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200"
+                        className="text-[11px] px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-slate-700"
                       >
                         Mark N/A
                       </button>
@@ -269,7 +256,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
                     value={corrections[field] || ""}
                     onChange={(e) => handleInputChange(field, e.target.value)}
                     placeholder={`Enter valid ${flag.field_name}...`}
-                    className="w-full text-xs px-2.5 py-1.5 border border-slate-600 rounded-md focus:outline-none focus:ring-1 focus:ring-cyan-400 focus:border-cyan-400 bg-slate-950 text-slate-100"
+                    className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white text-slate-900"
                   />
                 </div>
               )}
@@ -278,16 +265,17 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
         })}
       </div>
 
-      <div className="flex items-center justify-between pt-2 border-t border-slate-700/70">
-        <span className="text-[10px] text-slate-300 truncate mr-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+        <span className="text-xs text-slate-500">
           {hasBlocking
             ? "Provide corrections for blocking items above to continue."
             : "Review items, edit if needed, or proceed."}
         </span>
         <button
+          type="button"
           onClick={() => onResolve(corrections)}
           disabled={isResuming}
-          className="astra-btn-cyber inline-flex items-center px-3.5 py-1.5 text-slate-950 text-[11px] font-bold rounded-md disabled:opacity-50 shrink-0 cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-50"
         >
           {isResuming ? t("resuming") : t("save_and_resume")}
         </button>

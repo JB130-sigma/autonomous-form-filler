@@ -54,6 +54,27 @@ _CAPTCHA_HTML = b"""<!DOCTYPE html>
 </body>
 </html>"""
 
+_ADVANCED_FORM_HTML = b"""<!DOCTYPE html>
+<html>
+<head><title>Multi-Step Online Form</title></head>
+<body>
+  <form id="advForm" action="/submitted" method="get">
+    <div id="step1">
+      <label for="dob">Date of Birth</label>
+      <input id="dob" name="dob" type="date" /><br/>
+      <label><input type="radio" name="gender" value="Male" /> Male</label>
+      <label><input type="radio" name="gender" value="Female" /> Female</label><br/>
+      <button type="button" id="nextBtn" onclick="document.getElementById('step2').style.display='block'">Next</button>
+    </div>
+    <div id="step2" style="display:none">
+      <label for="city">City</label>
+      <input id="city" name="city" type="text" /><br/>
+      <button type="submit" id="finalSubmit">Finish</button>
+    </div>
+  </form>
+</body>
+</html>"""
+
 
 class _TestFormHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -62,6 +83,11 @@ class _TestFormHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/html")
             self.end_headers()
             self.wfile.write(_CAPTCHA_HTML)
+        elif self.path.startswith("/advanced"):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(_ADVANCED_FORM_HTML)
         elif self.path.startswith("/submitted"):
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
@@ -182,3 +208,37 @@ def test_online_form_pauses_on_captcha(local_form_server):
     )
     assert r.status_code == 200
     assert r.json()["status"] == "blocked_captcha_or_mfa"
+
+
+def test_online_form_radio_date_and_multistep(local_form_server):
+    session_id = "online-e2e-advanced-1"
+    storage_service.ensure_session_dirs(session_id)
+    db = SessionLocal()
+    try:
+        if not db.query(Application).filter_by(session_id=session_id).first():
+            db.add(Application(session_id=session_id, owner_username="alice", status="created"))
+            db.commit()
+    finally:
+        db.close()
+
+    client = TestClient(app)
+    tok = create_access_token({"sub": "alice", "username": "alice"})
+    headers = {"Authorization": f"Bearer {tok}"}
+
+    r_prev = client.post(
+        "/api/v1/online-form/preview-fill",
+        json={
+            "session_id": session_id,
+            "target_url": f"{local_form_server}/advanced",
+            "multi_step_next_selector": "#nextBtn",
+            "field_overrides": {"dob": "15/08/1995", "gender": "Female", "city": "Pune"},
+        },
+        headers=headers,
+    )
+    assert r_prev.status_code == 200
+    pdata = r_prev.json()
+    assert pdata["status"] == "preview_ready"
+    filled = pdata["filled_actions"]
+    assert any(a["action"] == "fill" and a["value"] == "1995-08-15" for a in filled), filled
+    assert any(a["action"] == "radio" and str(a["value"]).lower() == "female" for a in filled), filled
+    assert any(a["action"] == "fill" and a["value"] == "Pune" for a in filled), filled

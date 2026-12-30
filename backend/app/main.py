@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 from app.db.models import Base
 from app.db.session import engine, ensure_schema_columns
 from app.middleware.rate_limit import RateLimitMiddleware
-from app.routers import upload, process, review, auth, jobs, audit, online_form, applications, assist, vault
+from app.routers import upload, process, review, auth, jobs, audit, online_form, applications, assist, vault, forms
 from app.routers.auth import check_jwt_secret
 
 load_dotenv()
@@ -98,6 +98,7 @@ app.include_router(audit.router,   prefix="/api/v1/audit",   tags=["Audit"])
 app.include_router(online_form.router, prefix="/api/v1/online-form", tags=["OnlineForm"])
 app.include_router(assist.router,  prefix="/api/v1/assist",  tags=["Assist"])
 app.include_router(vault.router,   prefix="/api/v1/vault",   tags=["Vault"])
+app.include_router(forms.router,   prefix="/api/v1/forms",   tags=["Forms"])
 
 
 @app.get("/health", tags=["Health"])

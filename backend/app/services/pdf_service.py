@@ -34,7 +34,7 @@ from app.engine.validators import (
 
 logger = logging.getLogger(__name__)
 
-_IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff")
+_IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".jfif", ".webp", ".gif", ".bmp", ".tif", ".tiff")
 
 
 def is_image_path(path: str) -> bool:
@@ -55,11 +55,20 @@ def ensure_pdf_path(path: str) -> str:
     if os.path.abspath(pdf_path) == os.path.abspath(path):
         pdf_path = path + ".pdf"
 
-    doc = pymupdf.open(path)
     try:
-        doc.save(pdf_path)
-    finally:
-        doc.close()
+        doc = pymupdf.open(path)
+        try:
+            doc.save(pdf_path)
+        finally:
+            doc.close()
+    except Exception:
+        # Fallback to Pillow for formats PyMuPDF doesn't natively decode (e.g. WebP, GIF, multi-page TIFF)
+        from PIL import Image, ImageSequence
+        with Image.open(path) as img:
+            frames = [frame.convert("RGB") for frame in ImageSequence.Iterator(img)]
+            if not frames:
+                raise
+            frames[0].save(pdf_path, "PDF", save_all=True, append_images=frames[1:])
     return pdf_path
 
 
@@ -381,21 +390,29 @@ def _find_dotted_fill_region(
     """
     # ── 1. Dotted text on same row ──────────────────────────────────────────
     words = page.get_text('words')  # (x0, y0, x1, y1, "word", block, line, word_idx)
-    # Same row = within 12pt of anchor.y0 or anchor.y1; to the right of (or overlapping) anchor
+    anchor_mid = (anchor.y0 + anchor.y1) / 2.0
+    row_tol = max(8.0, (anchor.y1 - anchor.y0) * 0.70)
+    # Same row = vertical midpoint within row_tol of anchor midpoint (never grab next row's line)
     dot_words = [
         w for w in words
         if re.match(r'^[._]{3,}$', w[4])
-        and (abs(w[1] - anchor.y0) < 14 or abs(w[1] - anchor.y1) < 14)
+        and abs(((w[1] + w[3]) / 2.0) - anchor_mid) <= row_tol
         and w[0] >= anchor.x0 - 5
     ]
     if dot_words:
-        dot_words.sort(key=lambda w: w[0])
-        dw = dot_words[0]
+        # Sort by vertical closeness to anchor first, then leftmost x0
+        dot_words.sort(key=lambda w: (round(abs(((w[1] + w[3]) / 2.0) - anchor_mid), 1), w[0]))
+        best_mid = (dot_words[0][1] + dot_words[0][3]) / 2.0
+        same_row_dots = sorted(
+            [w for w in dot_words if abs(((w[1] + w[3]) / 2.0) - best_mid) <= 4.0],
+            key=lambda w: w[0],
+        )
+        dw = same_row_dots[0]
         x_start = dw[0]                          # left edge of dotted zone
         dot_height = dw[3] - dw[1]               # height of dot row
         y_base = dw[1] + dot_height * 0.80       # baseline 80% down the cell
         # Full width spans all adjacent dotted words on this row
-        x_end = max(dw[2], dot_words[-1][2] if len(dot_words) > 1 else dw[2])
+        x_end = max(dw[2], same_row_dots[-1][2] if len(same_row_dots) > 1 else dw[2])
         avail_w = max(x_end - x_start, 40.0)
         # Erase rect covers from dotted zone start to right page edge
         # to clear any old fills placed anywhere on this row to the right
@@ -409,11 +426,11 @@ def _find_dotted_fill_region(
         if d.get('rect')
         and d['rect'].height < 3
         and d['rect'].width > 30
-        and (abs(d['rect'].y0 - anchor.y0) < 14 or abs(d['rect'].y0 - anchor.y1) < 14)
+        and abs(d['rect'].y0 - anchor.y1) <= max(6.0, (anchor.y1 - anchor.y0) * 0.5)
         and d['rect'].x0 >= anchor.x0 - 5
     ]
     if h_lines:
-        h_lines.sort(key=lambda r: r.x0)
+        h_lines.sort(key=lambda r: (round(abs(r.y0 - anchor.y1), 1), r.x0))
         best = h_lines[0]
         # Text sits just above the underline; erase the zone above the line
         erase_rect = pymupdf.Rect(best.x0, best.y0 - 12, best.x1, best.y0 + 1)

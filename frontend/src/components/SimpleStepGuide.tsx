@@ -1,11 +1,21 @@
 import React from "react";
 
+export type PipelineStatus =
+  | "idle"
+  | "uploading"
+  | "running"
+  | "review_required"
+  | "completed"
+  | "failed";
+
 interface SimpleStepGuideProps {
   hasForm: boolean;
   uploadedDocsCount: number;
   isProcessing: boolean;
   hasReview: boolean;
   hasOutput: boolean;
+  pipelineStatus?: PipelineStatus;
+  onStepClick?: (step: number) => void;
 }
 
 export const SimpleStepGuide: React.FC<SimpleStepGuideProps> = ({
@@ -14,82 +24,128 @@ export const SimpleStepGuide: React.FC<SimpleStepGuideProps> = ({
   isProcessing,
   hasReview,
   hasOutput,
+  pipelineStatus,
+  onStepClick,
 }) => {
+  const status: PipelineStatus =
+    pipelineStatus ||
+    (isProcessing
+      ? "running"
+      : hasReview
+      ? "review_required"
+      : hasOutput
+      ? "completed"
+      : "idle");
+
   const activeStep = !hasForm
     ? 1
-    : uploadedDocsCount === 0
+    : uploadedDocsCount === 0 && status === "idle"
     ? 2
-    : isProcessing
+    : status === "running" || status === "review_required"
     ? 3
-    : hasReview || hasOutput
+    : status === "completed"
     ? 4
     : 3;
 
-  const hintText = !hasForm
-    ? "Start here: upload your blank form in Step 1 below."
-    : uploadedDocsCount === 0
-    ? "Form detected. Upload your supporting documents, then run the agents."
-    : isProcessing
-    ? "Agents are running: extracting, validating, and mapping your form fields."
-    : hasReview
-    ? "Action needed: review and confirm the flagged items on the right."
-    : hasOutput
-    ? "Completed: download your filled PDF or inspect the manifest."
-    : "Ready: click Run Agentic Form Filler to start the pipeline.";
+  const hintText =
+    status === "failed"
+      ? "Processing failed. Review the error message below and retry."
+      : !hasForm
+      ? "Step 1: Select or upload the blank form you want to fill."
+      : status === "uploading"
+      ? "Uploading and analyzing your document..."
+      : status === "running"
+      ? "Processing documents and mapping fields to your form..."
+      : status === "review_required"
+      ? "Action required: Review and verify the flagged fields before exporting."
+      : status === "completed"
+      ? "Ready for export: Preview your filled document and download when verified."
+      : uploadedDocsCount === 0
+      ? "Upload the required supporting documents listed below to improve accuracy."
+      : "Ready to run: Start document extraction and field mapping.";
 
   const steps = [
-    { num: 1, code: "01", title: "Pick Form", sub: "Upload blank PDF or image" },
-    { num: 2, code: "02", title: "Add Documents", sub: "ID and supporting docs" },
-    { num: 3, code: "03", title: "Run Agents", sub: "Extract, validate & fill" },
-    { num: 4, code: "04", title: "Review & Export", sub: "Verify and save PDF" },
+    { num: 1, title: "Select Form", sub: "Upload PDF or image" },
+    { num: 2, title: "Upload Documents", sub: "ID & supporting files" },
+    { num: 3, title: "Review Fields", sub: "Verify extracted data" },
+    { num: 4, title: "Fill & Export", sub: "Preview & download" },
   ];
 
   return (
-    <div className="astra-panel astra-enter rounded-2xl px-3 py-2 mb-2 shrink-0">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+    <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm shrink-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {steps.map((s) => {
-          const isDone = activeStep > s.num || (s.num === 4 && hasOutput && !hasReview);
+          const isDone =
+            (activeStep > s.num && status !== "failed") ||
+            (s.num === 4 && status === "completed");
           const isCurrent = activeStep === s.num && !isDone;
+          const isError = status === "failed" && s.num === 3;
           return (
-            <div
+            <button
               key={s.num}
-              className={`rounded-xl px-2.5 py-1.5 border flex items-center gap-2 transition-all ${
-                isCurrent
-                  ? "bg-cyan-500/20 border-cyan-400 shadow-[0_0_16px_-4px_rgba(34,211,238,0.75)]"
+              type="button"
+              onClick={() => onStepClick?.(s.num)}
+              className={`rounded-lg px-3 py-2 border flex items-center gap-2.5 text-left transition-colors ${
+                isError
+                  ? "bg-red-50 border-red-300 text-red-900"
+                  : isCurrent
+                  ? "bg-blue-50 border-blue-300 text-blue-900"
                   : isDone
-                  ? "bg-emerald-500/15 border-emerald-400/50"
-                  : "bg-slate-900/60 border-slate-700/60 opacity-75"
+                  ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                  : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
               }`}
             >
               <span
-                className={`h-6 w-6 rounded-lg font-mono text-[10px] font-bold flex items-center justify-center shrink-0 border ${
-                  isDone
-                    ? "bg-emerald-500/25 border-emerald-400/60 text-emerald-200"
+                className={`h-6 w-6 rounded-full text-xs font-semibold flex items-center justify-center shrink-0 ${
+                  isError
+                    ? "bg-red-600 text-white"
+                    : isDone
+                    ? "bg-emerald-600 text-white"
                     : isCurrent
-                    ? "bg-cyan-500/25 border-cyan-400 text-cyan-100"
-                    : "bg-slate-800 border-slate-600 text-slate-300"
+                    ? "bg-blue-600 text-white"
+                    : "bg-slate-200 text-slate-600"
                 }`}
               >
-                {isDone ? "OK" : s.code}
+                {isDone ? "✓" : isError ? "!" : s.num}
               </span>
               <div className="min-w-0">
-                <div
-                  className={`text-[11px] font-bold leading-tight truncate ${
-                    isCurrent ? "text-cyan-100" : isDone ? "text-emerald-200" : "text-slate-300"
-                  }`}
-                >
-                  {s.num}. {s.title}
+                <div className="text-xs font-semibold leading-tight truncate">
+                  {s.title}
                 </div>
-                <div className="text-[9px] text-slate-300/80 leading-tight truncate">{s.sub}</div>
+                <div className="text-[11px] text-slate-500 leading-tight truncate">
+                  {s.sub}
+                </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
-      <div className="mt-1.5 flex items-center justify-between gap-2 px-1">
-        <p className="text-[11px] text-cyan-100 font-medium truncate flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse shrink-0" />
-          <span>{hintText}</span>
+      <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <p
+          className={`text-xs flex items-center gap-2 truncate ${
+            status === "failed"
+              ? "text-red-700 font-medium"
+              : status === "review_required"
+              ? "text-amber-800 font-medium"
+              : status === "completed"
+              ? "text-emerald-800 font-medium"
+              : "text-slate-600"
+          }`}
+        >
+          <span
+            className={`inline-block h-2 w-2 rounded-full shrink-0 ${
+              status === "failed"
+                ? "bg-red-500"
+                : status === "running" || status === "uploading"
+                ? "bg-blue-600 animate-pulse"
+                : status === "review_required"
+                ? "bg-amber-500"
+                : status === "completed"
+                ? "bg-emerald-500"
+                : "bg-slate-400"
+            }`}
+          />
+          <span className="truncate">{hintText}</span>
         </p>
       </div>
     </div>

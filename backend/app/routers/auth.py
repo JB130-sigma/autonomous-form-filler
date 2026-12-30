@@ -119,6 +119,22 @@ def _is_dev_or_test() -> bool:
     return env in ("dev", "test")
 
 
+def _allow_anonymous_access() -> bool:
+    """
+    Allow optional sign-in (guest workspace) when explicitly enabled via
+    ALLOW_ANONYMOUS_ACCESS=true, or in local ENV=dev mode by default.
+    Remains strictly OFF in ENV=test and ENV=production unless opted in.
+    """
+    flag = os.getenv("ALLOW_ANONYMOUS_ACCESS", "").strip().lower()
+    if flag in ("true", "1", "yes"):
+        return True
+    if flag in ("false", "0", "no"):
+        return False
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return False
+    return os.getenv("ENV", "dev").lower() == "dev" and os.getenv("DEV_MODE", "").lower() not in ("false", "0", "no")
+
+
 def get_jwt_config() -> tuple[str, str, int]:
     """Retrieve secret, algorithm, and expiry minutes from env."""
     secret = (
@@ -233,6 +249,8 @@ def get_current_user(
             token = request.query_params.get("token")
 
     if not token:
+        if _allow_anonymous_access():
+            return {"sub": "guest-user", "username": "guest-user", "auth_method": "guest-optional"}
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing authentication credentials",
@@ -304,7 +322,7 @@ def verify_session_access(
 def register_user(req: RegisterRequest, db: Session = Depends(get_db)) -> RegisterResponse:
     """Register a new user with salted PBKDF2 password hashing."""
     username = req.username.strip()
-    if username.lower() in ("dev-user", "admin", "root", "system"):
+    if username.lower() in ("dev-user", "guest-user", "admin", "root", "system"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This username is reserved and cannot be registered.",

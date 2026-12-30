@@ -8,17 +8,27 @@ export interface RequiredDocItem {
   optional?: boolean;
   uploaded?: boolean;
   filename?: string;
+  fileSize?: number;
 }
 
 interface ChecklistWithReasonsProps {
   docs: RequiredDocItem[];
   onUploadDoc: (docType: string, file: File) => void;
+  onRemoveDoc?: (docType: string) => void;
   disabled?: boolean;
+}
+
+function formatFileSize(bytes?: number): string | null {
+  if (!bytes || bytes <= 0) return null;
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export const ChecklistWithReasons: React.FC<ChecklistWithReasonsProps> = ({
   docs,
   onUploadDoc,
+  onRemoveDoc,
   disabled = false,
 }) => {
   const { t } = useTranslation();
@@ -27,107 +37,121 @@ export const ChecklistWithReasons: React.FC<ChecklistWithReasonsProps> = ({
   const progressPercent = totalCount > 0 ? Math.round((uploadedCount / totalCount) * 100) : 0;
 
   return (
-    <div className="astra-panel rounded-xl p-3 flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between mb-1.5 pb-1.5 border-b border-slate-700/70 shrink-0">
+    <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col">
+      <div className="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-slate-100">
         <div>
-          <h2 className="text-xs font-bold text-slate-100 leading-tight font-mono tracking-wide">
+          <h2 className="text-sm font-semibold text-slate-900 leading-tight">
             {t("checklist_title")}
           </h2>
-          <p className="text-[10px] text-slate-400 leading-tight">
+          <p className="text-xs text-slate-500 mt-0.5">
             {t("checklist_subtitle")}
           </p>
         </div>
         <span
           data-testid="upload-count-badge"
-          className="text-[11px] font-mono font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/40 px-2 py-0.5 rounded-full shrink-0"
+          className={`text-xs font-medium px-2.5 py-1 rounded-full shrink-0 border ${
+            uploadedCount === totalCount && totalCount > 0
+              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+              : "bg-slate-100 text-slate-700 border-slate-200"
+          }`}
         >
           {uploadedCount} of {totalCount} {t("checklist_uploaded_badge")}
         </span>
       </div>
 
       {/* Progress Bar */}
-      <div className="mb-2 shrink-0">
-        <div className="flex justify-between text-[10px] text-slate-400 mb-0.5 font-mono">
+      <div className="mb-3">
+        <div className="flex justify-between text-xs text-slate-600 mb-1">
           <span>{t("checklist_readiness")}</span>
-          <span className="font-semibold text-cyan-300">{progressPercent}%</span>
+          <span className="font-semibold text-slate-900">{progressPercent}%</span>
         </div>
-        <div className="w-full bg-slate-800/90 rounded-full h-1.5 overflow-hidden border border-slate-700/70">
+        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
           <div
             data-testid="upload-progress-bar"
-            className="bg-gradient-to-r from-cyan-400 to-emerald-400 h-1.5 rounded-full transition-all duration-300 ease-out shadow-[0_0_10px_rgba(34,211,238,0.6)]"
+            className="bg-blue-600 h-2 rounded-full transition-all duration-300 ease-out"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
       </div>
 
-      <div className="space-y-1.5 flex-1 min-h-0 overflow-y-auto pr-1">
+      <div className="space-y-2.5">
         {docs.map((doc, idx) => {
           const isUploaded = !!doc.uploaded;
+          const sizeLabel = formatFileSize(doc.fileSize);
           return (
             <div
               key={doc.doc_type || idx}
               data-testid={`doc-row-${doc.doc_type}`}
-              className={`p-2 rounded-lg border transition-all ${
+              className={`p-3 rounded-lg border transition-colors ${
                 isUploaded
-                  ? "bg-emerald-500/10 border-emerald-400/40"
-                  : "bg-slate-900/65 border-slate-700/70 hover:border-cyan-400/50"
+                  ? "bg-emerald-50/50 border-emerald-200"
+                  : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
               }`}
             >
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-start gap-2 min-w-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
                   <div className="mt-0.5 shrink-0">
                     {isUploaded ? (
                       <span
                         data-testid={`doc-status-${doc.doc_type}`}
-                        className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-400 text-slate-950 text-[9px] font-bold"
+                        className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white text-[11px] font-bold"
                       >
                         ✓
                       </span>
                     ) : (
                       <span
                         data-testid={`doc-status-${doc.doc_type}`}
-                        className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-slate-500 text-transparent text-[9px]"
+                        className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-slate-300 text-transparent text-[11px]"
                       >
                         ○
                       </span>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1 flex-wrap">
-                      <span className="font-semibold text-xs text-slate-100 truncate">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-semibold text-sm text-slate-900">
                         {doc.display_name}
                       </span>
-                      {doc.optional && (
-                        <span className="text-[9px] uppercase font-bold text-slate-300 bg-slate-700/80 px-1 py-0.2 rounded">
+                      {doc.optional ? (
+                        <span className="text-[10px] uppercase font-medium text-slate-600 bg-slate-200/80 px-1.5 py-0.5 rounded">
                           {t("optional")}
                         </span>
-                      )}
+                      ) : !isUploaded ? (
+                        <span className="text-[10px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                          Required
+                        </span>
+                      ) : null}
                       {isUploaded && (
-                        <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-emerald-200 bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 bg-emerald-100 border border-emerald-200 px-1.5 py-0.5 rounded-full">
                           <span>✓</span> {t("checklist_uploaded_badge")}
                         </span>
                       )}
                     </div>
 
-                    {/* Plain language reason */}
-                    <div className="mt-1 flex items-start gap-1 text-[10px] text-slate-200 bg-slate-950/75 p-1.5 rounded border border-slate-700/70 leading-snug">
-                      <span className="font-semibold text-cyan-300 whitespace-nowrap">{t("why_needed")}</span>
-                      <span>{doc.reason}</span>
-                    </div>
+                    <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                      <span className="font-medium text-slate-800">{t("why_needed")} </span>
+                      {doc.reason}
+                    </p>
 
                     {doc.filename && (
-                      <p className="mt-1 text-[10px] text-emerald-300 font-medium flex items-center gap-1 font-mono">
-                        <span className="font-semibold">{t("file_attached")}</span> {doc.filename}
+                      <p className="mt-1.5 text-xs text-emerald-800 flex items-center gap-1.5">
+                        <span className="font-medium">{t("file_attached")}</span>
+                        <span className="truncate font-mono text-[11px] bg-white border border-emerald-200 px-1.5 py-0.5 rounded">
+                          {doc.filename}
+                        </span>
+                        {sizeLabel && <span className="text-slate-500 text-[11px]">({sizeLabel})</span>}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <label
-                    className={`cursor-pointer inline-flex items-center px-2.5 py-1 border border-cyan-400/40 text-[11px] font-semibold rounded-md text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 transition-all ${
-                      disabled ? "opacity-50 cursor-not-allowed" : ""
-                    }`}
+                    className={`cursor-pointer inline-flex items-center px-3 py-1.5 border text-xs font-medium rounded-lg transition-colors ${
+                      isUploaded
+                        ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        : "border-blue-600 bg-blue-600 text-white hover:bg-blue-700"
+                    } ${disabled ? "opacity-50 cursor-not-allowed pointer-events-none" : ""}`}
                   >
                     <span>{isUploaded ? t("replace") : t("upload")}</span>
                     <input
@@ -135,14 +159,27 @@ export const ChecklistWithReasons: React.FC<ChecklistWithReasonsProps> = ({
                       className="sr-only"
                       disabled={disabled}
                       accept=".pdf,.png,.jpg,.jpeg"
+                      aria-label={`Upload ${doc.display_name}`}
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) {
                           onUploadDoc(doc.doc_type, file);
                         }
+                        e.target.value = "";
                       }}
                     />
                   </label>
+                  {isUploaded && onRemoveDoc && (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => onRemoveDoc(doc.doc_type)}
+                      title="Remove attached document"
+                      className="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-500 hover:text-red-700 hover:border-red-200 hover:bg-red-50 disabled:opacity-40"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

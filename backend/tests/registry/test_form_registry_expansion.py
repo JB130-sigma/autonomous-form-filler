@@ -19,9 +19,9 @@ NEW_FORMS = [
 
 
 def test_registry_has_forms():
-    """Total registry should have at least 32 forms (56 with expanded catalog)."""
-    assert len(REGISTRY) >= 35
-    assert len(REGISTRY) == 56
+    """Total registry holds 56 English + 28 Hindi + 28 Marathi = 112 forms."""
+    assert len(REGISTRY) >= 56
+    assert len(REGISTRY) == 112
 
 
 @pytest.mark.parametrize("form_key", NEW_FORMS)

@@ -84,10 +84,12 @@ async function inspectDomFields(page) {
       }
       const selector = id
         ? `#${CSS.escape(id)}`
+        : type === "radio" && name && el.getAttribute("value") !== null
+        ? `input[type="radio"][name="${CSS.escape(name)}"][value="${CSS.escape(el.getAttribute("value") || "")}"]`
         : name
         ? `${tag}[name="${CSS.escape(name)}"]`
         : `${tag}:nth-of-type(${idx + 1})`;
-      if (seen.has(selector) && type !== "radio") return;
+      if (seen.has(selector)) return;
       seen.add(selector);
 
       const options = [];
@@ -159,6 +161,7 @@ async function main() {
     }
 
     const stepMax = Number(req.max_steps || 3);
+    const filledSet = new Set();
     for (let step = 0; step < stepMax; step++) {
       const fields = await inspectDomFields(page);
       for (const f of fields) {
@@ -170,40 +173,56 @@ async function main() {
       if (req.action === "fill_preview" || req.action === "submit_approved") {
         for (const item of req.mappings || []) {
           const sel = item.selector;
-          if (!sel) continue;
+          if (!sel || filledSet.has(sel)) continue;
           const loc = page.locator(sel).first();
           if ((await loc.count()) === 0) continue;
+          if (!(await loc.isVisible().catch(() => false))) continue;
 
           // Block password/legal/payment fields unless safe/approved
           if (item.field_type === "password" || item.is_payment_field) {
             result.skipped_actions.push({ selector: sel, reason: "Sensitive password/payment field blocked from auto-fill" });
+            filledSet.add(sel);
             continue;
           }
           if (item.is_legal_declaration && !(req.explicit_user_approval && req.legal_declaration_approved)) {
             result.skipped_actions.push({ selector: sel, reason: "Legal declaration requires explicit user approval" });
+            filledSet.add(sel);
             continue;
           }
 
-          if (item.field_type === "select") {
-            await loc.selectOption({ label: String(item.value) }).catch(async () => {
-              await loc.selectOption(String(item.value));
-            });
-            result.filled_actions.push({ selector: sel, label: item.label, action: "select", value: item.value });
-          } else if (item.field_type === "checkbox") {
-            const truthy = ["true", "yes", "1", "on", "checked"].includes(String(item.value).toLowerCase());
-            if (truthy) {
+          try {
+            if (item.field_type === "select") {
+              await loc.selectOption({ label: String(item.value) }).catch(async () => {
+                await loc.selectOption(String(item.value));
+              });
+              result.filled_actions.push({ selector: sel, label: item.label, action: "select", value: item.value });
+            } else if (item.field_type === "checkbox") {
+              const truthy = ["true", "yes", "1", "on", "checked"].includes(String(item.value).toLowerCase());
+              if (truthy) {
+                await loc.check();
+                result.filled_actions.push({ selector: sel, label: item.label, action: "check", value: true });
+              }
+            } else if (item.field_type === "radio") {
               await loc.check();
-              result.filled_actions.push({ selector: sel, label: item.label, action: "check", value: true });
+              result.filled_actions.push({ selector: sel, label: item.label, action: "radio", value: item.value });
+            } else if (item.field_type === "file" && item.file_path) {
+              await loc.setInputFiles(item.file_path);
+              result.filled_actions.push({ selector: sel, label: item.label, action: "upload", value: path.basename(item.file_path) });
+            } else if (item.value !== undefined && item.value !== null && String(item.value) !== "") {
+              let fillVal = String(item.value);
+              if (item.field_type === "date") {
+                const dm = fillVal.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/);
+                if (dm) fillVal = `${dm[3]}-${dm[2]}-${dm[1]}`;
+              }
+              await loc.fill(fillVal);
+              result.filled_actions.push({ selector: sel, label: item.label, action: "fill", value: fillVal });
             }
-          } else if (item.field_type === "radio") {
-            await loc.check();
-            result.filled_actions.push({ selector: sel, label: item.label, action: "radio", value: item.value });
-          } else if (item.field_type === "file" && item.file_path) {
-            await loc.setInputFiles(item.file_path);
-            result.filled_actions.push({ selector: sel, label: item.label, action: "upload", value: path.basename(item.file_path) });
-          } else if (item.value !== undefined && item.value !== null && String(item.value) !== "") {
-            await loc.fill(String(item.value));
-            result.filled_actions.push({ selector: sel, label: item.label, action: "fill", value: String(item.value) });
+            filledSet.add(sel);
+          } catch (fieldErr) {
+            result.skipped_actions.push({
+              selector: sel,
+              reason: `Could not fill ${item.label || sel}: ${String(fieldErr && fieldErr.message ? fieldErr.message : fieldErr).slice(0, 120)}`,
+            });
           }
         }
       }
