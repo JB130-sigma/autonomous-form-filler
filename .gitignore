@@ -1,43 +1,64 @@
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
-
-# Virtual Environments
-venv/
+*$py.class
+*.so
+.Python
+backend/.venv/
 .venv/
 env/
-backend/venv/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
 
-# Environment variables
-backend/.env
+# Pytest / Coverage
+.pytest_cache/
+.coverage
+htmlcov/
 
-# Databases
+# Local databases & storage
 *.db
 *.sqlite3
-
-# Uploads
 backend/uploads/
+backend/outputs/
+uploads/
+outputs/
+schema_cache/
+backend/schema_cache/
+schema_reviews/
+backend/schema_reviews/
 
-# Logs
-*.log
+# Environment files
+.env
+!.env.example
 
-# IDE
-.vscode/
-.idea/
+# Frontend / Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+.npm
+.eslintcache
+playwright-report/
+frontend/playwright-report/
+test-results/
+frontend/test-results/
 
 # OS
 .DS_Store
 Thumbs.db
-
-# Testing
-.pytest_cache/
-
-# Build
-dist/
-build/
-*.egg-info/
-
-# Cache
-.mypy_cache/
-.ruff_cache/
+desktop.ini

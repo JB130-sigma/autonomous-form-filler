@@ -1,0 +1,15 @@
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.env
+*.db
+uploads
+outputs
+tests
+golden_*
+specimen_docs
+sbi_home_loan_*
+scripts
+*.png
+*.pdf
