@@ -6,19 +6,20 @@ import { FullAssistanceMode } from "./FullAssistanceMode";
 import { UserVaultPanel, VaultDocument, VaultFilledForm } from "./UserVaultPanel";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { SupportedFormsModal } from "./SupportedFormsModal";
+import { OnlineFormPanel } from "./OnlineFormPanel";
 import { changeLanguage } from "../i18n";
 
 const MOBILE_STAGES: { id: string; code: string; label: string }[] = [
-  { id: "form_type_agent", code: "01", label: "form_type_agent" },
-  { id: "schema_inference_agent", code: "02", label: "schema_inference_agent" },
-  { id: "document_guidance_agent", code: "03", label: "document_guidance_agent" },
-  { id: "ocr_agent", code: "04", label: "ocr_agent" },
-  { id: "doc_classify_agent", code: "05", label: "doc_classify_agent" },
-  { id: "extract_agent", code: "06", label: "extract_agent" },
-  { id: "translate_agent", code: "07", label: "translate_agent" },
-  { id: "validate_agent", code: "08", label: "validate_agent" },
-  { id: "decision_agent", code: "09", label: "decision_agent" },
-  { id: "map_agent", code: "10", label: "map_agent" },
+  { id: "form_type_agent", code: "01", label: "Form Type Classifier" },
+  { id: "schema_inference_agent", code: "02", label: "Schema Inference" },
+  { id: "document_guidance_agent", code: "03", label: "Document Guidance" },
+  { id: "ocr_agent", code: "04", label: "OCR Reader" },
+  { id: "doc_classify_agent", code: "05", label: "Document Classifier" },
+  { id: "extract_agent", code: "06", label: "Field Extractor" },
+  { id: "translate_agent", code: "07", label: "Translator (HI/MR)" },
+  { id: "validate_agent", code: "08", label: "Validator" },
+  { id: "decision_agent", code: "09", label: "Decision Gate" },
+  { id: "map_agent", code: "10", label: "PDF Field Mapper" },
 ];
 
 function inferWorkingStage(
@@ -120,134 +121,206 @@ export const MobileAstraApp: React.FC<MobileAstraAppProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<"home" | "agents" | "assist" | "vault">("home");
   const [isSupportedFormsOpen, setIsSupportedFormsOpen] = useState<boolean>(false);
+  const [showAuthCard, setShowAuthCard] = useState<boolean>(false);
+  const [loginUser, setLoginUser] = useState<string>("");
+  const [loginPass, setLoginPass] = useState<string>("");
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authErr, setAuthErr] = useState<string | null>(null);
 
-  const doneSet = new Set(routeHistory);
+  const completed = new Set(routeHistory);
   const workingId = inferWorkingStage(isProcessing, currentPhase, routeHistory);
   const uploadedCount = requiredDocs.filter((d) => d.uploaded).length;
 
-  const handleMobileAuth = async (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthError(null);
-    if (!username.trim() || !password) {
-      setAuthError("Enter username and password.");
+    setAuthErr(null);
+    if (!loginUser.trim() || !loginPass) {
+      setAuthErr("Enter username and password.");
       return;
     }
     try {
       if (authMode === "register") {
-        const regResp = await fetch(`${apiBase}/auth/register`, {
+        const reg = await fetch(`${apiBase}/auth/register`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: username.trim(), password }),
+          body: JSON.stringify({ username: loginUser.trim(), password: loginPass }),
         });
-        if (!regResp.ok) {
-          const err = await regResp.json().catch(() => ({}));
-          throw new Error(err.detail || "Registration failed");
+        if (!reg.ok) {
+          const d = await reg.json().catch(() => ({}));
+          throw new Error(d.detail || "Registration failed");
         }
       }
       const resp = await fetch(`${apiBase}/auth/token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify({ username: loginUser.trim(), password: loginPass }),
       });
       if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        throw new Error(err.detail || "Invalid credentials");
+        const d = await resp.json().catch(() => ({}));
+        throw new Error(d.detail || "Invalid credentials");
       }
       const data = await resp.json();
-      setPassword("");
-      onAuthSuccess(data.access_token, username.trim());
+      setLoginPass("");
+      setShowAuthCard(false);
+      onAuthSuccess(data.access_token, loginUser.trim());
     } catch (err: any) {
-      setAuthError(err.message || "Sign in failed");
+      setAuthErr(err.message || "Auth failed");
     }
   };
 
   return (
-    <div
-      className="min-h-screen w-full astra-grid-bg flex items-center justify-center p-0 sm:p-4 overflow-hidden"
-      data-testid="mobile-9-16-shell"
-    >
-      {/* Dedicated 9:16 Phone Frame */}
+    <div className="min-h-screen w-full bg-slate-100 flex items-center justify-center p-0 sm:p-4">
+      {/* Dedicated 9:16 Portrait Mobile Shell matching Home SaaS UI */}
       <div
-        className="w-full h-screen sm:h-[min(92vh,844px)] sm:w-auto sm:aspect-[9/16] sm:max-w-[430px] bg-slate-950/95 sm:rounded-[34px] sm:border-[3px] sm:border-cyan-500/40 sm:shadow-[0_0_50px_-10px_rgba(34,211,238,0.45)] flex flex-col overflow-hidden relative"
         data-testid="mobile-9-16-frame"
+        className="w-full h-screen sm:h-[812px] sm:w-[456px] sm:aspect-[9/16] bg-slate-50 text-slate-900 flex flex-col overflow-hidden sm:rounded-[28px] sm:border sm:border-slate-300 sm:shadow-2xl relative"
       >
-        {/* Phone Speaker Notch (visible on larger screens) */}
-        <div className="hidden sm:flex justify-center pt-2 pb-1 bg-slate-950 shrink-0">
-          <div className="w-20 h-1.5 rounded-full bg-slate-800 border border-slate-700/60" />
-        </div>
-
-        {/* Mobile Header */}
-        <header className="px-3 py-2 bg-slate-950/90 border-b border-cyan-500/25 flex items-center justify-between gap-2 shrink-0">
+        {/* Top Clean Header matching Home */}
+        <header className="px-3 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <AstraLogo size={28} animated={isProcessing} />
+            <AstraLogo size={26} animated={isProcessing} />
             <div className="min-w-0">
-              <div className="text-xs font-bold text-slate-100 leading-none truncate">ASTRA Mobile</div>
-              <div className="text-[9px] font-mono text-cyan-300 leading-none mt-0.5">9:16 MODE</div>
+              <div className="text-xs font-bold text-slate-900 leading-tight truncate">
+                Autonomous Form Filler
+              </div>
+              <div className="text-[10px] text-slate-500 leading-tight truncate">
+                EN · HI · MR
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <div className="flex bg-slate-900 rounded p-0.5 border border-slate-700 text-[9px] font-mono">
-              {(["en", "hi", "mr"] as const).map((lng) => (
+            <div className="flex items-center bg-slate-100 rounded-md p-0.5 border border-slate-200 text-[10px]">
+              {[
+                { code: "en", label: "EN" },
+                { code: "hi", label: "हि" },
+                { code: "mr", label: "म" },
+              ].map((l) => (
                 <button
-                  key={lng}
+                  key={l.code}
                   type="button"
-                  onClick={() => changeLanguage(lng)}
-                  className={`px-1.5 py-0.5 rounded uppercase font-bold ${
-                    language.startsWith(lng) ? "bg-cyan-500/25 text-cyan-200" : "text-slate-400"
+                  onClick={() => changeLanguage(l.code)}
+                  className={`px-1.5 py-0.5 rounded font-medium ${
+                    language.startsWith(l.code)
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
-                  {lng}
+                  {l.label}
                 </button>
               ))}
             </div>
             <button
               type="button"
+              onClick={() => setIsSupportedFormsOpen(true)}
+              className="px-2 py-1 rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-semibold"
+            >
+              Forms
+            </button>
+            <button
+              type="button"
               data-testid="switch-to-desktop-btn"
               onClick={onSwitchToDesktop}
-              className="px-2 py-1 rounded border border-indigo-400/40 bg-indigo-500/15 text-[9.5px] font-mono font-bold text-indigo-200"
+              className="px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-medium"
+              title="Switch to Desktop View"
             >
               Desktop
             </button>
           </div>
         </header>
 
-        {/* Live Active Agent Ticker */}
-        <div
-          className={`px-3 py-1.5 border-b border-slate-800 flex items-center justify-between gap-2 text-[10px] font-mono shrink-0 ${
-            isProcessing ? "bg-cyan-950/60 text-cyan-200" : "bg-slate-900/70 text-slate-300"
-          }`}
-        >
-          <div className="flex items-center gap-1.5 min-w-0">
+        {/* Live Status Strip */}
+        <div className="px-3 py-1.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 text-[10.5px] shrink-0">
+          <div className="flex items-center gap-2 min-w-0 text-slate-700">
             <span className="relative flex h-2 w-2 shrink-0">
               {isProcessing ? (
                 <>
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-85" />
-                  <span className="astra-beacon-flash relative inline-flex rounded-full h-2 w-2 bg-white" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600" />
                 </>
               ) : (
-                <span className={`inline-flex rounded-full h-2 w-2 ${outputPdfUrl ? "bg-emerald-400" : "bg-cyan-500/70"}`} />
+                <span className={`inline-flex rounded-full h-2 w-2 ${outputPdfUrl ? "bg-emerald-500" : "bg-slate-300"}`} />
               )}
             </span>
-            <span className="truncate">
+            <span className="truncate font-medium">
               {isProcessing
-                ? `${workingId || "agent"}: ${currentPhase || "working..."}`
+                ? `${workingId || "agent"}: ${currentPhase || "Processing..."}`
                 : targetFormName
                 ? `${targetFormName} (${totalPages}p)`
                 : "Ready — Upload a form"}
             </span>
           </div>
-          {authUser && <span className="text-[9px] text-emerald-300 shrink-0 truncate max-w-[70px]">{authUser}</span>}
+          {authUser ? (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="text-[10px] text-slate-500 hover:text-slate-800 shrink-0 truncate max-w-[90px]"
+              title="Sign out"
+            >
+              {authUser} · Out
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowAuthCard((v) => !v)}
+              className="text-[10px] font-medium text-blue-600 hover:underline shrink-0"
+            >
+              Sign In
+            </button>
+          )}
         </div>
+
+        {/* Optional Inline Auth Card */}
+        {showAuthCard && !authUser && (
+          <form onSubmit={handleAuthSubmit} className="mx-3 mt-2 p-2.5 bg-white border border-blue-200 rounded-xl shadow-sm space-y-2 shrink-0">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-slate-900">
+                {authMode === "login" ? "Sign In (Optional)" : "Create Account"}
+              </span>
+              <button type="button" onClick={() => setShowAuthCard(false)} className="text-slate-400 text-xs">✕</button>
+            </div>
+            <input
+              type="text"
+              value={loginUser}
+              onChange={(e) => setLoginUser(e.target.value)}
+              placeholder="Username"
+              className="w-full text-xs px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg"
+            />
+            <input
+              type="password"
+              value={loginPass}
+              onChange={(e) => setLoginPass(e.target.value)}
+              placeholder="Password"
+              className="w-full text-xs px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg"
+            />
+            {authErr && <p className="text-[10px] text-red-600">{authErr}</p>}
+            <div className="flex items-center justify-between gap-2">
+              <button type="submit" className="px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg">
+                {authMode === "login" ? "Login" : "Register"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMode(authMode === "login" ? "register" : "login")}
+                className="text-[10.5px] text-blue-600 hover:underline"
+              >
+                {authMode === "login" ? "Need account?" : "Have account?"}
+              </button>
+            </div>
+            <GoogleSignInButton
+              apiBase={apiBase}
+              onSuccess={({ access_token, username }) => {
+                setShowAuthCard(false);
+                onAuthSuccess(access_token, username);
+              }}
+              onError={(msg) => setAuthErr(msg)}
+            />
+          </form>
+        )}
 
         {/* Error Banner */}
         {errorMsg && (
-          <div className="mx-3 mt-2 p-2 rounded-lg bg-red-950/80 border border-red-500/40 text-red-200 text-[10.5px] font-mono flex items-center justify-between gap-2 shrink-0">
+          <div className="mx-3 mt-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-[11px] flex items-center justify-between gap-2 shrink-0">
             <span className="truncate">{errorMsg}</span>
-            <button type="button" onClick={onDismissError} className="font-bold text-red-300">×</button>
+            <button type="button" onClick={onDismissError} className="font-bold text-red-600 px-1">×</button>
           </div>
         )}
 
@@ -255,249 +328,205 @@ export const MobileAstraApp: React.FC<MobileAstraAppProps> = ({
         <main className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-3">
           {activeTab === "home" && (
             <>
-              {/* Step 1: Upload Blank Form */}
-              <section className="astra-panel rounded-xl p-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-xs font-bold text-cyan-200 font-mono">1. Blank Form</h2>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setIsSupportedFormsOpen(true)}
-                      className="text-[9.5px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/40"
-                    >
-                      Supported Forms
-                    </button>
-                    {sessionId && (
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                        READY
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <label className="block w-full py-3 px-3 rounded-lg border border-dashed border-cyan-400/50 bg-slate-900/70 text-center cursor-pointer active:scale-[0.99] transition-transform">
-                  <input
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) onFormUpload(f);
-                    }}
-                  />
-                  <div className="text-xs font-semibold text-slate-100 truncate">
-                    {targetFormName || "Tap to upload PDF / Photo"}
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">
-                    {sessionId ? `${totalPages} page(s) detected` : "Supports PDF, PNG, JPG"}
-                  </div>
-                </label>
-              </section>
-
-              {/* Step 2: Required Supporting Documents */}
-              <section className="astra-panel rounded-xl p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold text-cyan-200 font-mono">2. Documents</h2>
-                  <span className="text-[9.5px] font-mono text-slate-300">
-                    {uploadedCount}/{requiredDocs.length}
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  {requiredDocs.map((doc) => (
-                    <div
-                      key={doc.doc_type}
-                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-700/80"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-semibold text-slate-100 truncate">
-                          {doc.display_name}
-                        </div>
-                        <div className="text-[9px] text-slate-400 truncate">
-                          {doc.uploaded ? doc.filename || "Uploaded" : doc.reason}
-                        </div>
-                      </div>
-                      <label
-                        className={`shrink-0 px-2.5 py-1 rounded-md text-[10px] font-bold cursor-pointer ${
-                          doc.uploaded
-                            ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
-                            : "bg-cyan-500/20 border border-cyan-400/50 text-cyan-200"
-                        }`}
-                      >
-                        <input
-                          type="file"
-                          accept=".pdf,.png,.jpg,.jpeg"
-                          className="hidden"
-                          disabled={!sessionId || isProcessing}
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) onDocUpload(doc.doc_type, f);
-                          }}
-                        />
-                        {doc.uploaded ? "Done" : "Upload"}
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Step 3: Mode & Run */}
-              <section className="astra-panel rounded-xl p-3 space-y-2.5">
-                <h2 className="text-xs font-bold text-cyan-200 font-mono">3. Fill Mode</h2>
-                <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
-                  <button
-                    type="button"
-                    onClick={() => onChangeMode("offline")}
-                    className={`py-1.5 rounded-lg border font-bold ${
-                      executionMode === "offline"
-                        ? "bg-cyan-500/25 border-cyan-400 text-cyan-100"
-                        : "bg-slate-900 border-slate-700 text-slate-400"
-                    }`}
-                  >
-                    PDF
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeMode("online")}
-                    className={`py-1.5 rounded-lg border font-bold ${
-                      executionMode === "online"
-                        ? "bg-indigo-500/25 border-indigo-400 text-indigo-100"
-                        : "bg-slate-900 border-slate-700 text-slate-400"
-                    }`}
-                  >
-                    Online
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onChangeMode("assist");
-                      setActiveTab("assist");
-                    }}
-                    className={`py-1.5 rounded-lg border font-bold ${
-                      executionMode === "assist"
-                        ? "bg-emerald-500/25 border-emerald-400 text-emerald-100"
-                        : "bg-slate-900 border-slate-700 text-slate-400"
-                    }`}
-                  >
-                    Voice
-                  </button>
-                </div>
-
+              {/* Separate Offline / Online Switcher matching Home */}
+              <div className="bg-white border border-slate-200 rounded-xl p-1 flex text-[11px] shadow-sm">
                 <button
                   type="button"
-                  disabled={!sessionId || isProcessing}
-                  onClick={() => {
-                    onRunProcess();
-                    setActiveTab("agents");
-                  }}
-                  className="astra-btn-cyber w-full py-2.5 rounded-xl text-slate-950 font-bold text-xs disabled:opacity-40"
+                  onClick={() => onChangeMode("offline")}
+                  className={`flex-1 py-1.5 rounded-lg font-semibold transition-colors ${
+                    executionMode !== "online"
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
                 >
-                  {isProcessing ? "Agents Working..." : "Fill My Form"}
+                  Offline Form
                 </button>
-              </section>
+                <button
+                  type="button"
+                  onClick={() => onChangeMode("online")}
+                  className={`flex-1 py-1.5 rounded-lg font-semibold transition-colors ${
+                    executionMode === "online"
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Online Form
+                </button>
+              </div>
 
-              {/* Output Download Card */}
-              {outputPdfUrl && (
-                <section className="rounded-xl p-3 bg-emerald-950/60 border border-emerald-400/50 space-y-2">
-                  <div className="text-xs font-bold text-emerald-200 font-mono">Filled Form Ready</div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onDownloadFile(outputPdfUrl, `filled_${sessionId?.slice(0, 8)}.pdf`)}
-                      className="flex-1 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs"
-                    >
-                      Download PDF
-                    </button>
-                    {manifestUrl && (
-                      <button
-                        type="button"
-                        onClick={() => onDownloadFile(manifestUrl, `manifest_${sessionId?.slice(0, 8)}.json`)}
-                        className="px-3 py-2 rounded-lg bg-slate-900 border border-emerald-400/40 text-emerald-200 font-bold text-xs"
-                      >
-                        JSON
-                      </button>
-                    )}
-                  </div>
-                </section>
+              {executionMode === "online" ? (
+                <OnlineFormPanel
+                  sessionId={sessionId}
+                  apiBase={apiBase}
+                  buildAuthHeaders={buildAuthHeaders}
+                  extractedFields={extractedFields}
+                />
+              ) : (
+                <>
+                  {/* Step 1: Upload Blank Form */}
+                  <section className="bg-white border border-slate-200 rounded-xl p-3 shadow-sm space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-xs font-semibold text-slate-900">1. Upload Blank Form</h2>
+                      {sessionId && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Ready
+                        </span>
+                      )}
+                    </div>
+                    <label className="block w-full py-3.5 px-3 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 text-center cursor-pointer transition-colors">
+                      <input
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.tif,.tiff,application/pdf,image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) onFormUpload(f);
+                          e.target.value = "";
+                        }}
+                      />
+                      <div className="text-xs font-semibold text-slate-800 truncate">
+                        {targetFormName || "Tap to upload any PDF or Photo"}
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 mt-0.5">
+                        {sessionId ? `${totalPages} page(s) detected` : "PDF, JPG, PNG, WebP, TIFF (up to 100 pages)"}
+                      </div>
+                    </label>
+                  </section>
+
+                  {/* Step 2: Required Supporting Documents */}
+                  <section className="bg-white border border-slate-200 rounded-xl p-3 shadow-sm space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xs font-semibold text-slate-900">2. Supporting Documents</h2>
+                      <span className="text-[10.5px] font-medium text-slate-500">
+                        {uploadedCount}/{requiredDocs.length}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {requiredDocs.map((doc) => (
+                        <div
+                          key={doc.doc_type}
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-semibold text-slate-900 truncate">
+                              {doc.display_name}
+                            </div>
+                            <div className="text-[10px] text-slate-500 truncate">
+                              {doc.uploaded ? doc.filename || "Uploaded" : doc.reason}
+                            </div>
+                          </div>
+                          <label
+                            className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer ${
+                              doc.uploaded
+                                ? "bg-emerald-50 border border-emerald-200 text-emerald-700"
+                                : "bg-blue-600 text-white hover:bg-blue-700"
+                            } ${!sessionId || isProcessing ? "opacity-50 pointer-events-none" : ""}`}
+                          >
+                            <input
+                              type="file"
+                              accept=".pdf,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.tif,.tiff,application/pdf,image/*"
+                              className="sr-only"
+                              disabled={!sessionId || isProcessing}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) onDocUpload(doc.doc_type, f);
+                                e.target.value = "";
+                              }}
+                            />
+                            {doc.uploaded ? "Done" : "Upload"}
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  {/* Primary Run Button */}
+                  <button
+                    type="button"
+                    onClick={onRunProcess}
+                    disabled={!sessionId || isProcessing}
+                    className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm disabled:opacity-40 transition-colors"
+                  >
+                    {isProcessing ? "Processing Form..." : "Run AI Form Filler"}
+                  </button>
+
+                  {/* Review Screen */}
+                  {reviewFlags.length > 0 && (
+                    <ReviewScreen
+                      flags={reviewFlags}
+                      schemaSource="registry"
+                      onResolve={onResolveReview}
+                      isResuming={isProcessing}
+                    />
+                  )}
+
+                  {/* Completed Output Banner */}
+                  {outputPdfUrl && (
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+                      <div className="text-xs font-semibold text-emerald-900">
+                        Filled PDF Ready
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onDownloadFile(outputPdfUrl, `filled_form_${sessionId?.slice(0, 8)}.pdf`)}
+                          className="flex-1 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                        >
+                          Download PDF
+                        </button>
+                        {manifestUrl && (
+                          <button
+                            type="button"
+                            onClick={() => onDownloadFile(manifestUrl, `manifest_${sessionId?.slice(0, 8)}.json`)}
+                            className="py-2 px-3 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-medium"
+                          >
+                            Manifest
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}
 
           {activeTab === "agents" && (
-            <>
-              <section className="astra-panel rounded-xl p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold text-cyan-200 font-mono">Live Agent Hub</h2>
-                  <span className="text-[9.5px] font-mono text-slate-300">
-                    {routeHistory.filter((r) => MOBILE_STAGES.some((s) => s.id === r)).length}/10
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  {MOBILE_STAGES.map((stage) => {
-                    const isDone = doneSet.has(stage.id);
-                    const isWorking = workingId === stage.id;
-                    return (
-                      <div
-                        key={stage.id}
-                        data-testid={`mobile-agent-node-${stage.id}`}
-                        className={`px-2.5 py-2 rounded-lg border font-mono flex items-center justify-between text-[11px] ${
-                          isWorking
-                            ? "astra-agent-working border-cyan-300 text-cyan-100"
-                            : isDone
-                            ? "bg-emerald-500/15 border-emerald-400/45 text-emerald-300"
-                            : "bg-slate-900/80 border-slate-700/70 text-slate-300"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0 relative z-10">
-                          <span className="relative flex h-2 w-2 shrink-0">
-                            {isWorking ? (
-                              <>
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-90" />
-                                <span className="astra-beacon-flash relative inline-flex rounded-full h-2 w-2 bg-white" />
-                              </>
-                            ) : isDone ? (
-                              <span className="inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-                            ) : (
-                              <span className="inline-flex rounded-full h-2 w-2 bg-slate-600" />
-                            )}
-                          </span>
-                          <span className="text-[9.5px] opacity-75">{stage.code}</span>
-                          <span className="truncate font-semibold">{stage.label}</span>
-                        </div>
-                        {isWorking && (
-                          <span className="relative z-10 text-[8.5px] font-bold px-1.5 py-0.5 rounded bg-cyan-300/25 border border-cyan-200/70 text-cyan-100">
-                            ON
-                          </span>
-                        )}
+            <section className="bg-white border border-slate-200 rounded-xl p-3 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-semibold text-slate-900">AI Agent Pipeline</h2>
+                <span className="text-[10px] text-slate-500">
+                  {routeHistory.length} / {MOBILE_STAGES.length} done
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {MOBILE_STAGES.map((stage) => {
+                  const isWorking = workingId === stage.id;
+                  const isDone = completed.has(stage.id);
+                  return (
+                    <div
+                      key={stage.id}
+                      data-testid={`mobile-agent-node-${stage.id}`}
+                      className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 text-xs ${
+                        isWorking
+                          ? "astra-agent-working bg-blue-50 border-blue-400 text-blue-900"
+                          : isDone
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                          : "bg-slate-50 border-slate-200 text-slate-600"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[10px] font-mono text-slate-400">{stage.code}</span>
+                        <span className="font-medium truncate">{stage.label}</span>
                       </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {reviewFlags.length > 0 && (
-                <ReviewScreen
-                  flags={reviewFlags}
-                  schemaSource="mobile"
-                  onResolve={onResolveReview}
-                  isResuming={isProcessing}
-                />
-              )}
-
-              {Object.keys(extractedFields).length > 0 && (
-                <section className="astra-panel rounded-xl p-3 space-y-1.5">
-                  <h3 className="text-xs font-bold text-cyan-200 font-mono">
-                    Extracted ({Object.keys(extractedFields).length})
-                  </h3>
-                  <div className="space-y-1 max-h-40 overflow-y-auto text-[10px] font-mono">
-                    {Object.entries(extractedFields).map(([k, v]) => (
-                      <div key={k} className="px-2 py-1 rounded bg-slate-900/80 border border-slate-700/70 truncate">
-                        <span className="text-cyan-400 font-semibold">{k}:</span>{" "}
-                        <span className="text-slate-100">{String(v)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </>
+                      <span className="text-[10px] font-semibold shrink-0">
+                        {isWorking ? "Running" : isDone ? "Done" : "Pending"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {activeTab === "assist" && (
@@ -510,92 +539,28 @@ export const MobileAstraApp: React.FC<MobileAstraAppProps> = ({
           )}
 
           {activeTab === "vault" && (
-            <div className="space-y-3">
-              {!authUser ? (
-                <form onSubmit={handleMobileAuth} className="astra-panel rounded-xl p-3 space-y-2">
-                  <h2 className="text-xs font-bold text-cyan-200 font-mono">
-                    {authMode === "login" ? "Sign In to Vault" : "Create Account"}
-                  </h2>
-                  {authError && <p className="text-[10px] text-red-300 font-mono">{authError}</p>}
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Username"
-                    className="w-full text-xs px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100"
-                  />
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password (min 6 chars)"
-                    className="w-full text-xs px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100"
-                  />
-                  <button type="submit" className="w-full py-2 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs">
-                    {authMode === "login" ? "Sign In" : "Register"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode(authMode === "login" ? "register" : "login")}
-                    className="w-full text-[10.5px] text-cyan-300 underline"
-                  >
-                    {authMode === "login" ? "Need an account? Register" : "Already have an account? Sign In"}
-                  </button>
-                  <div className="pt-1 flex justify-center">
-                    <GoogleSignInButton
-                      apiBase={apiBase}
-                      onSuccess={({ access_token, username: u }) => onAuthSuccess(access_token, u)}
-                      onError={(msg) => setAuthError(msg)}
-                    />
-                  </div>
-                </form>
-              ) : (
-                <div className="astra-panel rounded-xl p-3 flex items-center justify-between text-xs font-mono">
-                  <span className="text-emerald-300 truncate">Signed in: {authUser}</span>
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    className="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200 text-[10px]"
-                  >
-                    Sign Out
-                  </button>
-                </div>
-              )}
-
-              <UserVaultPanel
-                documents={vaultDocs}
-                profileFields={vaultProfile}
-                filledForms={vaultForms}
-                activeSessionId={sessionId}
-                onAttachDoc={(doc) => {
-                  onAttachVaultDoc(doc);
-                  setActiveTab("home");
-                }}
-                onDeleteDoc={onDeleteVaultDoc}
-                onDeleteProfileField={onDeleteProfileField}
-                onDownloadPdf={onDownloadFile}
-                onOpenSession={(sid, ftype) => {
-                  onOpenSession(sid, ftype);
-                  setActiveTab("home");
-                }}
-              />
-
-              {authUser && vaultDocs.length === 0 && vaultForms.length === 0 && Object.keys(vaultProfile).length === 0 && (
-                <div className="astra-panel rounded-xl p-3 text-[11px] font-mono text-slate-300 text-center">
-                  Your uploaded documents, extracted profile fields, and filled PDFs will appear here automatically.
-                </div>
-              )}
-            </div>
+            <UserVaultPanel
+              documents={vaultDocs}
+              profileFields={vaultProfile}
+              filledForms={vaultForms}
+              activeSessionId={sessionId}
+              onAttachDoc={onAttachVaultDoc}
+              onDeleteDoc={onDeleteVaultDoc}
+              onDeleteProfileField={onDeleteProfileField}
+              onDownloadPdf={onDownloadFile}
+              onOpenSession={onOpenSession}
+              showWhenEmpty
+            />
           )}
         </main>
 
-        {/* Bottom 9:16 Navigation Bar */}
-        <nav className="grid grid-cols-4 bg-slate-950/95 border-t border-cyan-500/25 shrink-0">
+        {/* Clean Bottom Tab Bar */}
+        <nav className="grid grid-cols-4 bg-white border-t border-slate-200 shrink-0">
           {(
             [
               { id: "home", label: "Home" },
               { id: "agents", label: "Agents" },
-              { id: "assist", label: "Assist" },
+              { id: "assist", label: "Voice" },
               { id: "vault", label: "Vault" },
             ] as const
           ).map((item) => {
@@ -606,10 +571,10 @@ export const MobileAstraApp: React.FC<MobileAstraAppProps> = ({
                 type="button"
                 data-testid={`mobile-tab-${item.id}`}
                 onClick={() => setActiveTab(item.id)}
-                className={`py-2.5 text-[10.5px] font-mono font-bold transition-colors border-t-2 ${
+                className={`py-2.5 text-[11px] font-semibold transition-colors border-t-2 ${
                   active
-                    ? "border-cyan-400 text-cyan-200 bg-cyan-500/10"
-                    : "border-transparent text-slate-400 hover:text-slate-200"
+                    ? "border-blue-600 text-blue-700 bg-blue-50/50"
+                    : "border-transparent text-slate-500 hover:text-slate-900"
                 }`}
               >
                 {item.label}
@@ -619,8 +584,8 @@ export const MobileAstraApp: React.FC<MobileAstraAppProps> = ({
         </nav>
 
         {/* Home Indicator Bar */}
-        <div className="hidden sm:flex justify-center py-1.5 bg-slate-950 shrink-0">
-          <div className="w-24 h-1 rounded-full bg-slate-700" />
+        <div className="hidden sm:flex justify-center py-1.5 bg-white shrink-0">
+          <div className="w-24 h-1 rounded-full bg-slate-300" />
         </div>
       </div>
 
