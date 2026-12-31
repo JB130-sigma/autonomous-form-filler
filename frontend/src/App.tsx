@@ -737,7 +737,7 @@ const App: React.FC = () => {
               type="button"
               data-testid="lang-switch-en"
               onClick={() => changeLanguage("en")}
-              className={`px-2 py-1 rounded-md font-medium transition-colors ${
+              className={`px-1.5 sm:px-2 py-1 rounded-md font-medium transition-colors ${
                 i18n.language === "en" || (!i18n.language?.startsWith("hi") && !i18n.language?.startsWith("mr"))
                   ? "bg-white text-slate-900 shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
@@ -749,25 +749,27 @@ const App: React.FC = () => {
               type="button"
               data-testid="lang-switch-hi"
               onClick={() => changeLanguage("hi")}
-              className={`px-2 py-1 rounded-md font-medium transition-colors ${
+              className={`px-1.5 sm:px-2 py-1 rounded-md font-medium transition-colors ${
                 i18n.language && i18n.language.startsWith("hi")
                   ? "bg-white text-slate-900 shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              हिन्दी
+              <span className="sm:hidden">हि</span>
+              <span className="hidden sm:inline">हिन्दी</span>
             </button>
             <button
               type="button"
               data-testid="lang-switch-mr"
               onClick={() => changeLanguage("mr")}
-              className={`px-2 py-1 rounded-md font-medium transition-colors ${
+              className={`px-1.5 sm:px-2 py-1 rounded-md font-medium transition-colors ${
                 i18n.language && i18n.language.startsWith("mr")
                   ? "bg-white text-slate-900 shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              मराठी
+              <span className="sm:hidden">म</span>
+              <span className="hidden sm:inline">मराठी</span>
             </button>
           </div>
 
@@ -775,9 +777,10 @@ const App: React.FC = () => {
             type="button"
             data-testid="open-supported-forms-btn"
             onClick={() => setIsSupportedFormsOpen(true)}
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium"
+            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium shrink-0 whitespace-nowrap"
           >
-            Supported Forms
+            <span className="sm:hidden">Forms</span>
+            <span className="hidden sm:inline">Supported Forms</span>
           </button>
 
           {sessionId && (
@@ -805,7 +808,7 @@ const App: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 max-w-[160px] truncate"
+              className="px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 max-w-[110px] sm:max-w-[160px] truncate"
               title="Sign out"
             >
               {authUser} · Sign out
@@ -814,10 +817,11 @@ const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsAuthOpen((v) => !v)}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700"
+              className="px-2 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap"
               title="Sign in is optional — upload and fill forms directly, or sign in to save your vault."
             >
-              Sign In (Optional)
+              <span className="sm:hidden">Sign In</span>
+              <span className="hidden sm:inline">Sign In (Optional)</span>
             </button>
           )}
         </div>

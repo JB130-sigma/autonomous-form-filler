@@ -5,6 +5,7 @@ import { ReviewFlagItem, ReviewScreen } from "./ReviewScreen";
 import { FullAssistanceMode } from "./FullAssistanceMode";
 import { UserVaultPanel, VaultDocument, VaultFilledForm } from "./UserVaultPanel";
 import { GoogleSignInButton } from "./GoogleSignInButton";
+import { SupportedFormsModal } from "./SupportedFormsModal";
 import { changeLanguage } from "../i18n";
 
 const MOBILE_STAGES: { id: string; code: string; label: string }[] = [
@@ -118,6 +119,7 @@ export const MobileAstraApp: React.FC<MobileAstraAppProps> = ({
   onAssistFilled,
 }) => {
   const [activeTab, setActiveTab] = useState<"home" | "agents" | "assist" | "vault">("home");
+  const [isSupportedFormsOpen, setIsSupportedFormsOpen] = useState<boolean>(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -255,13 +257,22 @@ export const MobileAstraApp: React.FC<MobileAstraAppProps> = ({
             <>
               {/* Step 1: Upload Blank Form */}
               <section className="astra-panel rounded-xl p-3 space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h2 className="text-xs font-bold text-cyan-200 font-mono">1. Blank Form</h2>
-                  {sessionId && (
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                      READY
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsSupportedFormsOpen(true)}
+                      className="text-[9.5px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/40"
+                    >
+                      Supported Forms
+                    </button>
+                    {sessionId && (
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                        READY
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <label className="block w-full py-3 px-3 rounded-lg border border-dashed border-cyan-400/50 bg-slate-900/70 text-center cursor-pointer active:scale-[0.99] transition-transform">
                   <input
@@ -612,6 +623,12 @@ export const MobileAstraApp: React.FC<MobileAstraAppProps> = ({
           <div className="w-24 h-1 rounded-full bg-slate-700" />
         </div>
       </div>
+
+      <SupportedFormsModal
+        isOpen={isSupportedFormsOpen}
+        onClose={() => setIsSupportedFormsOpen(false)}
+        apiBase={apiBase}
+      />
     </div>
   );
 };
